@@ -20,7 +20,7 @@ const navItems: NavItem[] = [
   {
     icon:  <LayoutGrid />,
     name: "Dashboard",
-    path: "/"
+    path: "/dashboard"
   },
 
   {
