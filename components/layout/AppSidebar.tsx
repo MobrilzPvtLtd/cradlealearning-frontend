@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 
 import { useSidebar } from "@/context/SidebarContext";
-import { BookOpenText, Calendar, ChevronDown, CircleUserRound, Ellipsis, LayoutGrid, School, Users, UserStar } from "lucide-react";
+import { BookOpenText, Calendar, ChevronDown, CircleUserRound, ClipboardPlus, Ellipsis, LayoutGrid, ReceiptText, School, Users, UserStar } from "lucide-react";
 
 
 type NavItem = {
@@ -37,6 +37,17 @@ const navItems: NavItem[] = [
     icon: <UserStar />,
     name: "Parent",
     path: "/parent",
+  },
+ 
+  {
+    icon:<ReceiptText />,
+    name: "Billing",
+    path: "/billing",
+  },
+  {
+    icon:<ClipboardPlus />,
+    name: "Report",
+    path: "/reports",
   },
 
 
