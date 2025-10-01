@@ -23,6 +23,11 @@ const navItems: NavItem[] = [
     path: "/dashboard"
   },
   {
+    icon:  <School />,
+    name: "School",
+    path: "/school"
+  },
+  {
     name:"Role",
     icon: <UserPen />,
     subItems: [
