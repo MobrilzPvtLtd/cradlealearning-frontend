@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 
 
 import { useSidebar } from "@/context/SidebarContext";
-import { BookOpenText, Calendar, ChevronDown, CircleUserRound, ClipboardPlus, Ellipsis, LayoutGrid, ReceiptText, School, Users, UserStar } from "lucide-react";
+import { BookOpenText,  ChevronDown,  ClipboardPlus, Ellipsis, LayoutGrid, ReceiptText, School, UserPen, Users, UserStar } from "lucide-react";
 
 
 type NavItem = {
@@ -21,6 +21,15 @@ const navItems: NavItem[] = [
     icon:  <LayoutGrid />,
     name: "Dashboard",
     path: "/dashboard"
+  },
+  {
+    name:"Role",
+    icon: <UserPen />,
+    subItems: [
+      { name: "Admin", path: "/role/admin", pro: false },
+      { name: "Cashier", path: "/role/cashier", pro: false },
+      
+    ],
   },
 
   {
@@ -51,24 +60,8 @@ const navItems: NavItem[] = [
   },
 
 
-  // {
-  //   name: "Forms",
-  //   icon: <ListIcon />,
-  //   subItems: [{ name: "Form Elements", path: "/form-elements", pro: false }],
-  // },
-  // {
-  //   name: "Tables",
-  //   icon: <TableIcon />,
-  //   subItems: [{ name: "Basic Tables", path: "/basic-tables", pro: false }],
-  // },
-  // {
-  //   name: "Pages",
-  //   icon: <PageIcon />,
-  //   subItems: [
-  //     { name: "Blank Page", path: "/blank", pro: false },
-  //     { name: "404 Error", path: "/error-404", pro: false },
-  //   ],
-  // },
+  
+ 
 ];
 
 const othersItems: NavItem[] = [
