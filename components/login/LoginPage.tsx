@@ -53,6 +53,9 @@ const LoginPage: React.FC = () => {
               className="object-contain"
             />
           </div>
+          {/* <div className="flex justify-center">
+            <h1 className="text-xl font-bold">Login</h1>
+          </div> */}
           <div className="space-y-4">
             <div>
               <label
@@ -134,7 +137,7 @@ const LoginPage: React.FC = () => {
 
           <div className="flex items-center justify-between">
             <div className="text-sm">
-              <a href="#" className="font-medium text-gray-500">
+              <a href="forgot-password" className="font-medium text-gray-500">
                 Forgot your password?
               </a>
             </div>
