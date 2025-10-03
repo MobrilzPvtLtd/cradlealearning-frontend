@@ -3,15 +3,17 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Cookies from 'universal-cookie'; 
+import api from "@/utils/axiosApi";
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>(
-    {}
-  );
+  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const cookies = new Cookies();
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
@@ -25,15 +27,47 @@ const LoginPage: React.FC = () => {
     } else if (password.length < 8) {
       newErrors.password = "Password must be at least 8 characters";
     }
-    setErrors(newErrors);
+    setErrors({ ...newErrors, general: undefined });
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      console.log("Login attempt:", { email, password });
-      // router.push('/dashboard');
+    setErrors({ general: undefined });
+    if (validateForm() && !loading) {
+      setLoading(true);
+      try {
+        const response = await api.post('/auth/login', { email, password });
+        const { accessToken, refreshToken, user } = response.data;
+        if (user.role === 'PARENT') {
+          setErrors({ general: 'Parents must login through the mobile app.' });
+        } else {
+          cookies.set('authToken', accessToken, {
+            path: '/',
+            maxAge: 15 * 60, // 15 minutes
+            sameSite: 'strict',
+          });
+          cookies.set('refreshToken', refreshToken, {
+            path: '/',
+            maxAge: 7 * 24 * 60 * 60, // 7 days
+            sameSite: 'strict',
+          });
+          cookies.set('user', JSON.stringify(user), {
+            path: '/',
+            maxAge: 7 * 24 * 60 * 60,
+            sameSite: 'strict',
+          });
+          router.push('/dashboard');
+        }
+      } catch (error: any) {
+        if (error.response?.status === 401) {
+          setErrors({ general: 'Invalid credentials' });
+        } else {
+          setErrors({ general: 'Login failed. Please try again.' });
+        }
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -48,14 +82,11 @@ const LoginPage: React.FC = () => {
             <Image
               src="/images/newlogo.png"
               alt="logo"
-              width={140} // Adjusted to match common logo sizes
+              width={140}
               height={128}
               className="object-contain"
             />
           </div>
-          {/* <div className="flex justify-center">
-            <h1 className="text-xl font-bold">Login</h1>
-          </div> */}
           <div className="space-y-4">
             <div>
               <label
@@ -75,6 +106,7 @@ const LoginPage: React.FC = () => {
                 placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={loading}
               />
               {errors.email && (
                 <p className="mt-1 text-sm text-red-600">{errors.email}</p>
@@ -93,17 +125,19 @@ const LoginPage: React.FC = () => {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   required
-                  className={`appearance-none relative block w-full pr- py-2 pl-3 border ${
+                  className={`appearance-none relative block w-full pr-10 py-2 pl-3 border ${
                     errors.password ? "border-red-300" : "border-gray-300"
                   } placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-green-500 focus:border-green-500 focus:z-10 sm:text-sm`}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
                 />
                 <button
                   type="button"
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   onClick={() => setShowPassword(!showPassword)}
+                  disabled={loading}
                 >
                   <svg
                     className="h-5 w-5 text-gray-400"
@@ -133,11 +167,16 @@ const LoginPage: React.FC = () => {
                 <p className="mt-1 text-sm text-red-600">{errors.password}</p>
               )}
             </div>
+            {errors.general && (
+              <div className="mt-4">
+                <p className="text-sm text-red-600">{errors.general}</p>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between">
             <div className="text-sm">
-              <a href="forgot-password" className="font-medium text-gray-500">
+              <a href="/forgot-password" className="font-medium text-gray-500 hover:text-gray-600">
                 Forgot your password?
               </a>
             </div>
@@ -146,24 +185,13 @@ const LoginPage: React.FC = () => {
           <div>
             <button
               type="submit"
-              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200"
+              disabled={loading}
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Sign in
+              {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </div>
         </form>
-
-        <div className="text-center">
-          <p className="text-sm text-gray-600">
-            Don't have an account?{" "}
-            <a
-              href="#"
-              className="font-medium text-green-600 hover:text-green-500"
-            >
-              Sign up
-            </a>
-          </p>
-        </div>
       </div>
     </div>
   );

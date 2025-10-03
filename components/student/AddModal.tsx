@@ -3,157 +3,235 @@ import React, { useState, useEffect } from "react";
 interface Props {
   onClose: () => void;
   onSubmit: (data: {
-    id?: string;
+    id?: number;
     name: string;
-    grade: string;
-    address: string;
-    email: string;
-    contact: string;
-    status?: string;
+    classId: number;
+    status?: 'ACTIVE' | 'INACTIVE';
+    address?: string | null;
+    dateOfBirth?: string | null;
+    gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
   }) => void;
   initialData?: {
-    id?: string;
+    id?: number;
     name: string;
-    grade: string;
-    address: string;
-    email: string;
-    contact: string;
-    status?: string;
+    classId: number;
+    status?: 'ACTIVE' | 'INACTIVE';
+    address?: string | null;
+    dateOfBirth?: string | null;
+    gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
   };
+  classes: { id: number; name: string }[];
 }
 
-const gradeOptions = ["5", "6", "7", "8", "9", "10", "11", "12"];
-const statusOptions = ["Complete", "Pending"];
+interface FormData {
+  firstName: string;
+  lastName: string;
+  classId: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  address: string;
+  dateOfBirth: string;
+  gender: string;
+}
 
-export default function AddModal({ onClose, onSubmit, initialData }: Props) {
-  const [form, setForm] = useState({
-    name: "",
-    grade: "",
+export default function AddModal({ onClose, onSubmit, initialData, classes }: Props) {
+  const [form, setForm] = useState<FormData>({
+    firstName: "",
+    lastName: "",
+    classId: "",
+    status: "ACTIVE",
     address: "",
-    email: "",
-    contact: "",
-    status: "",
+    dateOfBirth: "",
+    gender: "",
   });
 
   useEffect(() => {
-    if (initialData) setForm({ ...form, ...initialData });
+    if (initialData) {
+      const dob = initialData.dateOfBirth 
+        ? new Date(initialData.dateOfBirth).toISOString().split('T')[0] 
+        : '';
+      const nameParts = initialData.name.trim().split(' ');
+      const firstName = nameParts[0] || '';
+      const lastName = nameParts.slice(1).join(' ') || '';
+      setForm({
+        firstName,
+        lastName,
+        classId: initialData.classId.toString(),
+        status: initialData.status || "ACTIVE",
+        address: initialData.address || "",
+        dateOfBirth: dob,
+        gender: initialData.gender || "",
+      });
+    } else {
+      setForm({
+        firstName: "",
+        lastName: "",
+        classId: "",
+        status: "ACTIVE",
+        address: "",
+        dateOfBirth: "",
+        gender: "",
+      });
+    }
   }, [initialData]);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ ...form, id: initialData?.id });
-    onClose();
+    const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`.trim();
+    if (!fullName) {
+      return; // or show error
+    }
+    const submitData: {
+      id?: number;
+      name: string;
+      classId: number;
+      status?: 'ACTIVE' | 'INACTIVE';
+      address?: string | null;
+      dateOfBirth?: string | null;
+      gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+    } = {
+      name: fullName,
+      classId: parseInt(form.classId as string),
+    };
+    if (initialData?.id) {
+      submitData.id = initialData.id;
+    }
+    submitData.status = form.status;
+    if (form.address && form.address.trim() !== '') {
+      submitData.address = form.address.trim();
+    } else {
+      submitData.address = null;
+    }
+    if (form.dateOfBirth && form.dateOfBirth !== '') {
+      submitData.dateOfBirth = form.dateOfBirth + 'T00:00:00.000Z';
+    } else {
+      submitData.dateOfBirth = null;
+    }
+    if (form.gender && form.gender !== '') {
+      submitData.gender = form.gender as 'MALE' | 'FEMALE' | 'OTHER';
+    } else {
+      submitData.gender = null;
+    }
+    onSubmit(submitData);
+  };
+
+  const handleOverlayClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 bg-opacity-40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl p-8 w-full max-w-md shadow-2xl border border-gray-200">
+    <div className="fixed inset-0 bg-black/80 bg-opacity-40 flex items-center justify-center z-50" onClick={handleOverlayClick}>
+      <div className="bg-white rounded-xl p-8 w-full max-w-md shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-bold mb-6 text-center">
           {initialData ? "Edit Student" : "Add Student"}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Name & Email */}
           <div className="grid grid-cols-1 gap-4">
+            {/* First Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Name <span className="text-red-500">*</span>
+                First Name <span className="text-red-500">*</span>
               </label>
               <input
-                name="name"
-                placeholder="Name"
-                value={form.name}
+                name="firstName"
+                type="text"
+                placeholder="First Name"
+                value={form.firstName}
                 onChange={handleChange}
-                className="w-full border-b   py-2"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
               />
             </div>
+            {/* Last Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email <span className="text-red-500">*</span>
+                Last Name
               </label>
               <input
-                name="email"
-                type="email"
-                placeholder="Email"
-                value={form.email}
+                name="lastName"
+                type="text"
+                placeholder="Last Name"
+                value={form.lastName}
                 onChange={handleChange}
-                className="w-full border-b  py-2 "
-                required
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
             </div>
-                   <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Contact <span className="text-red-500">*</span>
-              </label>
-              <input
-                name="contact"
-                placeholder="Contact*"
-                value={form.contact}
-                onChange={handleChange}
-                className="w-full border-b  py-2  focus:ring-blue-500"
-                required
-              />
-            </div>
-          </div>
-          {/* Contact & Grade */}
-          <div className="grid grid-cols-2 gap-4">
-     
+            {/* Class */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Grade <span className="text-red-500">*</span>
+                Class <span className="text-red-500">*</span>
               </label>
               <select
-                name="grade"
-                value={form.grade}
+                name="classId"
+                value={form.classId}
                 onChange={handleChange}
-                className="w-full border-b   py-2  focus:ring-blue-500"
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
               >
-                <option value="" disabled>Select grade</option>
-                {gradeOptions.map((g) => (
-                  <option key={g} value={g}>{g}</option>
+                <option value="" disabled>Select class</option>
+                {classes.map((cls) => (
+                  <option key={cls.id} value={cls.id}>{cls.name}</option>
                 ))}
               </select>
             </div>
-               <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Status <span className="text-red-500">*</span>
-              </label>
+            {/* Status */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
               <select
                 name="status"
                 value={form.status}
                 onChange={handleChange}
-                className="w-full border-b   py-2 "
-                required
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
-                {statusOptions.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="INACTIVE">INACTIVE</option>
               </select>
             </div>
-          </div>
-          {/* Address & Status */}
-          <div className="grid grid-cols-1 gap-4">
+            {/* Gender */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Address <span className="text-red-500">*</span>
-              </label>
-              <textarea
+              <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+              <select
+                name="gender"
+                value={form.gender}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="">Select gender</option>
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+                <option value="OTHER">OTHER</option>
+              </select>
+            </div>
+            {/* Date of Birth */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
+              <input
+                name="dateOfBirth"
+                type="date"
+                value={form.dateOfBirth}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            {/* Address */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+              <input
                 name="address"
-                placeholder="Write Your Address"
+                type="text"
+                placeholder="Address"
                 value={form.address}
                 onChange={handleChange}
-                className="w-full border-b   py-2 "
-                required
-              ></textarea>
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
             </div>
-         
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button

@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import ClassModal from './ClassModal';
-import { ToastContainer, toast } from 'react-toastify'; // Added Toastify imports
-import 'react-toastify/dist/ReactToastify.css'; // Added default styles for Toastify
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css'; 
+import api from '@/utils/axiosApi';
 
 interface Class {
-  id: string;
+  id: number;
   name: string;
-  teacher: string;
-  schedule: string;
-  status: 'Active' | 'Inactive';
+  createdAt: string;
+  updatedAt: string;
 }
 
 function getInitials(name: string) {
@@ -30,89 +30,75 @@ function getColor(index: number) {
 
 export default function ClassList() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [classes, setClasses] = useState<Class[]>([
-    {
-      id: '1',
-      name: 'Mathematics',
-      teacher: 'Dr. Smith',
-      schedule: 'Mon-Wed 10:00 AM',
-      status: 'Active'
-    },
-    {
-      id: '2',
-      name: 'Science',
-      teacher: 'Prof. Jones',
-      schedule: 'Tue-Thu 1:00 PM',
-      status: 'Active'
-    },
-    {
-      id: '3',
-      name: 'History',
-      teacher: 'Ms. Brown',
-      schedule: 'Mon-Fri 2:00 PM',
-      status: 'Inactive'
-    },
-    {
-      id: '4',
-      name: 'English',
-      teacher: 'Mr. Wilson',
-      schedule: 'Wed-Fri 11:00 AM',
-      status: 'Active'
-    },
-  ]);
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editClass, setEditClass] = useState<Class | null>(null);
 
+  // Fetch classes
+  const fetchClasses = async () => {
+    try {
+      setLoading(true);
+      const response = await api.get('/classes');
+      setClasses(response.data);
+    } catch (error: any) {
+      toast.error('Failed to fetch classes');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchClasses();
+  }, []);
+
   // Add or Update class
-  const handleSubmit = (data: {
-    id?: string;
+  const handleSubmit = async (data: {
+    id?: number;
     name: string;
-    teacher: string;
-    schedule: string;
-    status: string;
   }) => {
-    if (data.id) {
-      // Update
-      setClasses(classes =>
-        classes.map(c =>
-          c.id === data.id
-            ? { ...c, name: data.name, teacher: data.teacher, schedule: data.schedule, status: data.status as 'Active' | 'Inactive' }
-            : c
-        )
-      );
-      toast.success("Class updated successfully!"); // Added toast for update
-    } else {
-      // Add
-      const newId = (classes.length + 1).toString();
-      setClasses([
-        ...classes,
-        {
-          id: newId,
-          name: data.name,
-          teacher: data.teacher,
-          schedule: data.schedule,
-          status: data.status as 'Active' | 'Inactive',
-        },
-      ]);
-      toast.success("Class added successfully!"); // Added toast for add
+    try {
+      if (data.id) {
+        // Update
+        await api.put(`/classes/${data.id}`, { name: data.name });
+        toast.success("Class updated successfully!");
+      } else {
+        // Add
+        await api.post('/classes', { name: data.name });
+        toast.success("Class added successfully!");
+      }
+      fetchClasses(); // Refresh list
+    } catch (error: any) {
+      toast.error("Failed to save class");
     }
     setEditClass(null);
     setShowModal(false);
   };
 
   // Delete class
-  const handleDelete = (id: string) => {
-    setClasses(classes => classes.filter(c => c.id !== id));
-    toast.error("Class deleted successfully!"); // Added toast for delete (red)
+  const handleDelete = async (id: number) => {
+    if (!confirm('Are you sure you want to delete this class?')) return;
+    try {
+      await api.delete(`/classes/${id}`);
+      toast.success("Class deleted successfully!");
+      fetchClasses(); // Refresh list
+    } catch (error: any) {
+      toast.error("Failed to delete class");
+    }
   };
 
   // Filter classes
   const filteredClasses = classes.filter(c =>
-    c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.teacher.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.schedule.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.status.toLowerCase().includes(searchTerm.toLowerCase())
+    c.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
+        <div className="text-lg">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
@@ -128,15 +114,12 @@ export default function ClassList() {
               ? {
                   id: editClass.id,
                   name: editClass.name,
-                  teacher: editClass.teacher,
-                  schedule: editClass.schedule,
-                  status: editClass.status,
                 }
               : undefined
           }
         />
       )}
-      <ToastContainer position="top-right" autoClose={3000} /> {/* Added ToastContainer */}
+      <ToastContainer position="top-right" autoClose={3000} />
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
@@ -170,33 +153,27 @@ export default function ClassList() {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Class Name</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Teacher</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Schedule</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Status</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Created At</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Updated At</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredClasses.map((cls) => (
+              {filteredClasses.map((cls, index) => (
                 <tr key={cls.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full ${getColor(parseInt(cls.id))} flex items-center justify-center font-medium text-sm`}>
+                      <div className={`w-10 h-10 rounded-full ${getColor(index)} flex items-center justify-center font-medium text-sm`}>
                         {getInitials(cls.name)}
                       </div>
                       <div className="text-sm font-medium text-gray-900">{cls.name}</div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cls.teacher}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cls.schedule}</td>
-                  <td className="px-4 py-4">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
-                      cls.status === 'Active' 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {cls.status}
-                    </span>
+                  <td className="px-4 py-4 text-sm text-gray-900">
+                    {new Date(cls.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-4 text-sm text-gray-900">
+                    {new Date(cls.updatedAt).toLocaleDateString()}
                   </td>
                   <td className="flex px-4 py-4">
                     <Edit
@@ -216,12 +193,12 @@ export default function ClassList() {
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {filteredClasses.map((cls) => (
+          {filteredClasses.map((cls, index) => (
             <div key={cls.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-full ${getColor(parseInt(cls.id))} flex items-center justify-center font-medium text-sm flex-shrink-0`}>
+                    <div className={`w-10 h-10 rounded-full ${getColor(index)} flex items-center justify-center font-medium text-sm flex-shrink-0`}>
                       {getInitials(cls.name)}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -230,22 +207,15 @@ export default function ClassList() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
-                      <span className="text-gray-500">Teacher</span>
-                      <span className="ml-1 text-gray-900">{cls.teacher}</span>
+                      <span className="text-gray-500">Created</span>
+                      <span className="ml-1 text-gray-900 block">{new Date(cls.createdAt).toLocaleDateString()}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Schedule</span>
-                      <span className="ml-1 text-gray-900">{cls.schedule}</span>
+                      <span className="text-gray-500">Updated</span>
+                      <span className="ml-1 text-gray-900 block">{new Date(cls.updatedAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
-                      cls.status === 'Active' 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {cls.status}
-                    </span>
                     <button
                       className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                       onClick={() => handleDelete(cls.id)}
@@ -264,6 +234,12 @@ export default function ClassList() {
             </div>
           ))}
         </div>
+
+        {filteredClasses.length === 0 && !loading && (
+          <div className="text-center py-8 text-gray-500">
+            No classes found.
+          </div>
+        )}
       </div>
     </div>
   );
