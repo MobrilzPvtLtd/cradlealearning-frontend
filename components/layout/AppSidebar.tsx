@@ -56,7 +56,13 @@ const navItems: NavItem[] = [
   {
     icon:<ReceiptText />,
     name: "Billing",
-    path: "/billing",
+    // path: "/billing",
+     subItems: [
+      { name: "Fee Plan", path: "/billing/fee-plan", pro: false },
+      { name: "Invoices", path: "/billing/invoices", pro: false },
+      { name: "Transaction", path: "/billing/transaction", pro: false },
+      
+    ],
   },
   {
     icon:<ClipboardPlus />,
