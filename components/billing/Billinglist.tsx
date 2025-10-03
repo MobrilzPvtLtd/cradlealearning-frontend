@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Search, Trash2, Edit, Plus } from "lucide-react";
 import BillingModal from "./BillingModel";
+import { ToastContainer, toast } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css';
 
 interface Billing {
   id: string;
@@ -17,7 +19,7 @@ interface Billing {
   frequency: string;
   startDate: string;
   endDate: string;
-  paymentStatus?: "Paid" | "Unpaid" | "Failed"; // NEW
+  paymentStatus?: "Paid" | "Unpaid" | "Failed";
 }
 
 // Helpers
@@ -126,6 +128,7 @@ export default function BillingList() {
             : b
         )
       );
+      toast.success("Billing updated successfully!");
     } else {
       const newId = (billings.length + 1).toString();
       setBillings([
@@ -146,6 +149,7 @@ export default function BillingList() {
           paymentStatus: data.paymentStatus || "Unpaid",
         },
       ]);
+      toast.success("Billing added successfully!");
     }
     setEditBilling(null);
     setShowModal(false);
@@ -154,6 +158,7 @@ export default function BillingList() {
   // Delete record
   const handleDelete = (id: string) => {
     setBillings((billings) => billings.filter((b) => b.id !== id));
+    toast.error("Billing deleted successfully!"); // Changed to toast.error for red color
   };
 
   // Search filter
@@ -191,6 +196,8 @@ export default function BillingList() {
           }
         />
       )}
+
+      <ToastContainer position="top-right" autoClose={3000} />
 
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}

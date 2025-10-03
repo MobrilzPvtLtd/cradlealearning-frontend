@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import ClassModal from './ClassModal';
-
+import { ToastContainer, toast } from 'react-toastify'; // Added Toastify imports
+import 'react-toastify/dist/ReactToastify.css'; // Added default styles for Toastify
 
 interface Class {
   id: string;
@@ -79,6 +80,7 @@ export default function ClassList() {
             : c
         )
       );
+      toast.success("Class updated successfully!"); // Added toast for update
     } else {
       // Add
       const newId = (classes.length + 1).toString();
@@ -92,6 +94,7 @@ export default function ClassList() {
           status: data.status as 'Active' | 'Inactive',
         },
       ]);
+      toast.success("Class added successfully!"); // Added toast for add
     }
     setEditClass(null);
     setShowModal(false);
@@ -100,6 +103,7 @@ export default function ClassList() {
   // Delete class
   const handleDelete = (id: string) => {
     setClasses(classes => classes.filter(c => c.id !== id));
+    toast.error("Class deleted successfully!"); // Added toast for delete (red)
   };
 
   // Filter classes
@@ -132,6 +136,7 @@ export default function ClassList() {
           }
         />
       )}
+      <ToastContainer position="top-right" autoClose={3000} /> {/* Added ToastContainer */}
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">

@@ -5,6 +5,8 @@ import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import { CSVLink } from 'react-csv';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { ToastContainer, toast } from 'react-toastify'; // Added Toastify imports
+import 'react-toastify/dist/ReactToastify.css'; // Added default styles for Toastify
 
 interface Report {
     id: string;
@@ -61,9 +63,11 @@ export default function ReportList() {
                     r.id === editReport.id ? { ...r, ...form } : r
                 )
             );
+            toast.success("Report updated successfully!"); // Added toast for update
         } else {
             const newId = (reports.length + 1).toString();
             setReports([...reports, { id: newId, ...form }]);
+            toast.success("Report added successfully!"); // Added toast for add
         }
         setEditReport(null);
         setShowModal(false);
@@ -72,6 +76,7 @@ export default function ReportList() {
 
     const handleDelete = (id: string) => {
         setReports((prev) => prev.filter((r) => r.id !== id));
+        toast.error("Report deleted successfully!"); // Added toast for delete (red)
     };
 
     const filteredReports = reports.filter(
@@ -111,7 +116,6 @@ export default function ReportList() {
                 return 'bg-green-100 text-green-800';
             case 'Unpaid':
                 return 'bg-red-100 text-red-800';
-            
             default:
                 return '';
         }
@@ -205,7 +209,7 @@ export default function ReportList() {
                     </div>
                 </div>
             )}
-
+            <ToastContainer position="top-right" autoClose={3000} /> {/* Added ToastContainer */}
             <div className="bg-white rounded-lg shadow-sm">
                 {/* Header */}
                 <div className="p-4 md:p-6 border-b border-gray-200 flex flex-col md:flex-row md:items-center md:justify-between gap-4">

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import StudentModal from './AddModal';
-
+import { ToastContainer, toast } from 'react-toastify'; // Added Toastify imports
+import 'react-toastify/dist/ReactToastify.css'; // Added default styles for Toastify
 
 interface Student {
   id: string;
@@ -121,6 +122,7 @@ export default function StudentList() {
             : s
         )
       );
+      toast.success("Student updated successfully!"); // Added toast for update
     } else {
       // Add
       const newId = (students.length + 1).toString();
@@ -140,6 +142,7 @@ export default function StudentList() {
           status: 'Pending',
         },
       ]);
+      toast.success("Student added successfully!"); // Added toast for add
     }
     setEditStudent(null);
     setShowModal(false);
@@ -148,6 +151,7 @@ export default function StudentList() {
   // Delete student
   const handleDelete = (id: string) => {
     setStudents(students => students.filter(s => s.id !== id));
+    toast.error("Student deleted successfully!"); // Added toast for delete (red)
   };
 
   // Filter students
@@ -182,6 +186,7 @@ export default function StudentList() {
           }
         />
       )}
+      <ToastContainer position="top-right" autoClose={3000} /> {/* Added ToastContainer */}
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">

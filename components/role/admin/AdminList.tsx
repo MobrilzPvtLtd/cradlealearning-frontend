@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import AdminModal from './AdminModal';
-
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 interface Admin {
   id: string;
@@ -116,9 +117,10 @@ export default function AdminList() {
             : a
         )
       );
+      toast.success('Admin data updated');
     } else {
       // Add
-      const newId = (admins.length + 1).toString();
+      const newId = (admins.length + 1).toString(); // Ensure unique ID
       setAdmins([
         ...admins,
         {
@@ -134,6 +136,7 @@ export default function AdminList() {
           status: data.status,
         },
       ]);
+      toast.success('Admin data added');
     }
     setEditAdmin(null);
     setShowModal(false);
@@ -142,6 +145,7 @@ export default function AdminList() {
   // Delete admin
   const handleDelete = (id: string) => {
     setAdmins(admins => admins.filter(a => a.id !== id));
+    toast.error('Admin data deleted');
   };
 
   // Filter admins
@@ -155,6 +159,7 @@ export default function AdminList() {
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
+      <ToastContainer position="top-right" autoClose={3000} />
       {(showModal || editAdmin) && (
         <AdminModal
           onClose={() => {

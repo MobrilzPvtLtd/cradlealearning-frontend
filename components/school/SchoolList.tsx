@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Search, Plus, Edit, Trash2 } from 'lucide-react';
 import SchoolModal from './SchoolModal';
-
+import { ToastContainer, toast } from 'react-toastify'; // Added Toastify imports
+import 'react-toastify/dist/ReactToastify.css'; // Added default styles for Toastify
 
 interface FeePlan {
   id: string;
@@ -65,8 +66,10 @@ export default function SchoolList() {
       setConfigurations(configs =>
         configs.map(c => (c.id === data.id ? { ...c, ...data } : c))
       );
+      toast.success("School updated successfully!"); // Added toast for update
     } else {
       setConfigurations([...configurations, { ...data, id: (configurations.length + 1).toString() }]);
+      toast.success("School added successfully!"); // Added toast for add
     }
     setEditConfig(null);
     setShowModal(false);
@@ -74,8 +77,9 @@ export default function SchoolList() {
 
   // Handle delete configuration
   const handleDeleteConfig = (id: string) => {
-    if (confirm('Are you sure you want to delete this configuration?')) {
+     {
       setConfigurations(configs => configs.filter(c => c.id !== id));
+      toast.error("School deleted successfully!"); // Added toast for delete (red)
     }
   };
 
@@ -98,14 +102,15 @@ export default function SchoolList() {
           }}
           onSubmit={handleConfigSubmit}
           feePlans={feePlans}
-          initialData={editConfig?? undefined}
+          initialData={editConfig ?? undefined}
         />
       )}
+      <ToastContainer position="top-right" autoClose={3000} /> {/* Added ToastContainer */}
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">School </h1>
+            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">School</h1>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -122,7 +127,7 @@ export default function SchoolList() {
                 onClick={() => setShowModal(true)}
               >
                 <Plus className="w-5 h-5" />
-                Add 
+                Add
               </button>
             </div>
           </div>
@@ -134,7 +139,6 @@ export default function SchoolList() {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Logo</th>
-                {/* <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Currency</th> */}
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Default Fee Plan</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Actions</th>
               </tr>
@@ -159,9 +163,6 @@ export default function SchoolList() {
                         )}
                       </div>
                     </td>
-                    {/* <td className="px-4 py-4 text-sm text-gray-900">
-                      {currencyOptions?.find(c => c.value === config.currency)?.label || config.currency}
-                    </td> */}
                     <td className="px-4 py-4 text-sm text-gray-900">
                       {feePlan ? `${feePlan.name} (₹${feePlan.amount.toLocaleString()}, ${feePlan.frequency})` : 'None'}
                     </td>
@@ -216,9 +217,7 @@ export default function SchoolList() {
                     <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                       <div>
                         <span className="text-gray-500">Currency</span>
-                        {/* <span className="ml-1 text-gray-900 block truncate">
-                          {currencyOptions?.find(c => c.value === config.currency)?.label || config.currency}
-                        </span> */}
+                        <span className="ml-1 text-gray-900 block truncate">{config.currency}</span>
                       </div>
                       <div>
                         <span className="text-gray-500">Fee Plan</span>

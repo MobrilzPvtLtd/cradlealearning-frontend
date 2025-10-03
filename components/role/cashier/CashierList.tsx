@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import CashierModal from './CashierModal';
-
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 interface Cashier {
   id: string;
@@ -116,6 +117,7 @@ export default function CashierList() {
             : c
         )
       );
+      toast.success('Cashier data updated');
     } else {
       // Add
       const newId = (cashiers.length + 1).toString();
@@ -134,6 +136,7 @@ export default function CashierList() {
           status: data.status,
         },
       ]);
+      toast.success('Cashier data added');
     }
     setEditCashier(null);
     setShowModal(false);
@@ -142,6 +145,7 @@ export default function CashierList() {
   // Delete cashier
   const handleDelete = (id: string) => {
     setCashiers(cashiers => cashiers.filter(c => c.id !== id));
+    toast.error('Cashier data deleted');
   };
 
   // Filter cashiers
@@ -155,6 +159,7 @@ export default function CashierList() {
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
+      <ToastContainer position="top-right" autoClose={3000} />
       {(showModal || editCashier) && (
         <CashierModal
           onClose={() => {
