@@ -136,6 +136,8 @@ export default function StudentList() {
     );
   }
 
+
+
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
       {(showModal || editStudent) && (
