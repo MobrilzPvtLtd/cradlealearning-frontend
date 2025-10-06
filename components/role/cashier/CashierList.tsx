@@ -208,6 +208,7 @@ export default function CashierList() {
           </div>
         </div>
 
+
         {/* Desktop Table View */}
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full">
