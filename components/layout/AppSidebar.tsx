@@ -1,13 +1,25 @@
 "use client";
-import React, { useEffect, useRef, useState,useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
+  
 import { usePathname } from "next/navigation";
-
-
 import { useSidebar } from "@/context/SidebarContext";
-import { BookOpenText,  ChevronDown,  ClipboardPlus, Ellipsis, LayoutGrid, ReceiptText, School, UserPen, Users, UserStar } from "lucide-react";
-
+import {
+  Bell,
+  BookOpenText,
+  ChevronDown,
+  ClipboardPlus,
+  DollarSign,
+  Ellipsis,
+  LayoutGrid,
+  ReceiptText,
+  School,
+  UserPen,
+  Users,
+  UserStar,
+} from "lucide-react";
+import Cookies from "js-cookie";
 
 type NavItem = {
   name: string;
@@ -15,25 +27,23 @@ type NavItem = {
   path?: string;
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
 };
-
-const navItems: NavItem[] = [
+ const superadminNavItems: NavItem[] = [
   {
-    icon:  <LayoutGrid />,
+    icon: <LayoutGrid />,
     name: "Dashboard",
-    path: "/dashboard"
+    path: "/dashboard",
   },
   {
-    icon:  <School />,
+    icon: <School />,
     name: "School",
-    path: "/school"
+    path: "/school",
   },
   {
-    name:"Role",
+    name: "Role",
     icon: <UserPen />,
     subItems: [
       { name: "Admin", path: "/role/admin", pro: false },
       { name: "Cashier", path: "/role/cashier", pro: false },
-      
     ],
   },
 
@@ -52,45 +62,68 @@ const navItems: NavItem[] = [
     name: "Parent",
     path: "/parent",
   },
- 
+
   {
-    icon:<ReceiptText />,
+    icon: <ReceiptText />,
     name: "Billing",
     // path: "/billing",
-     subItems: [
+    subItems: [
       { name: "Fee Plan", path: "/billing/fee-plan", pro: false },
       { name: "Invoices", path: "/billing/invoices", pro: false },
       { name: "Transaction", path: "/billing/transaction", pro: false },
-      
     ],
   },
   {
-    icon:<ClipboardPlus />,
+    icon: <ClipboardPlus />,
     name: "Report",
     path: "/reports",
   },
+];
 
-
+const cashierNavItems: NavItem[] = [
+  {
+    icon: <LayoutGrid />,
+    name: "Dashboard",
+  },
+ {
+    icon: <ReceiptText />,
+    name: "Billing",
+    subItems: [
+      { name: "Fee Plan", path: "/billing/fee-plan", pro: false },
+      { name: "Invoices", path: "/billing/invoices", pro: false },
+      { name: "Transaction", path: "/billing/transaction", pro: false },
+    ],
+  },
+  {
+    icon: <DollarSign />,
+    name: "Payment",
+    path: "/payment",
+  },
+  {
+    icon: <Bell />,
+    name: "Notification",
+    path: "/notification",
+  },
   
- 
-];
+  ]
 
-const othersItems: NavItem[] = [
-//   {
-//     icon: <PieChartIcon />,
-//     name: "Charts",
-//     subItems: [
-//       { name: "Line Chart", path: "/line-chart", pro: false },
-//       { name: "Bar Chart", path: "/bar-chart", pro: false },
-//     ],
-//   },
 
-];
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
 
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    const getRole = Cookies.get("user")
+      ? JSON.parse(Cookies.get("user") || "").role
+      : null;
+    // console.log('object',getRole)
+    setUserRole(getRole || null);
+  }, []);
+  
+  const navItems = userRole === "SUPER_ADMIN" ? superadminNavItems : cashierNavItems;
   const renderMenuItems = (
     navItems: NavItem[],
     menuType: "main" | "others"
@@ -124,7 +157,7 @@ const AppSidebar: React.FC = () => {
                 <span className={`menu-item-text`}>{nav.name}</span>
               )}
               {(isExpanded || isHovered || isMobileOpen) && (
-                <ChevronDown 
+                <ChevronDown
                   className={`ml-auto w-5 h-5 transition-transform duration-200  ${
                     openSubmenu?.type === menuType &&
                     openSubmenu?.index === index
@@ -226,35 +259,10 @@ const AppSidebar: React.FC = () => {
   );
   const subMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // const isActive = (path: string) => path === pathname;
-   const isActive = useCallback((path: string) => path === pathname, [pathname]);
 
-  useEffect(() => {
-    // Check if the current path matches any submenu item
-    let submenuMatched = false;
-    ["main", "others"].forEach((menuType) => {
-      const items = menuType === "main" ? navItems : othersItems;
-      items.forEach((nav, index) => {
-        if (nav.subItems) {
-          nav.subItems.forEach((subItem) => {
-            if (isActive(subItem.path)) {
-              setOpenSubmenu({
-                type: menuType as "main" | "others",
-                index,
-              });
-              submenuMatched = true;
-            }
-          });
-        }
-      });
-    });
+  const isActive = useCallback((path: string) => path === pathname, [pathname]);
 
-    // If no submenu item matches, close the open submenu
-    if (!submenuMatched) {
-      setOpenSubmenu(null);
-    }
-  }, [pathname,isActive]);
-
+ 
   useEffect(() => {
     // Set the height of the submenu items when the submenu is opened
     if (openSubmenu !== null) {
@@ -343,17 +351,13 @@ const AppSidebar: React.FC = () => {
                 {isExpanded || isHovered || isMobileOpen ? (
                   "Menu"
                 ) : (
-                 
                   <Ellipsis />
                 )}
               </h2>
               {renderMenuItems(navItems, "main")}
             </div>
-
-         
           </div>
         </nav>
-       
       </div>
     </aside>
   );
