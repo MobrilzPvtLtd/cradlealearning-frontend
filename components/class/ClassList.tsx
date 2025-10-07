@@ -10,6 +10,7 @@ import api from '@/utils/axiosApi';
 interface Class {
   id: number;
   name: string;
+  details?: string | null; // ✅ Added
   createdAt: string;
   updatedAt: string;
 }
@@ -56,15 +57,16 @@ export default function ClassList() {
   const handleSubmit = async (data: {
     id?: number;
     name: string;
+    details?: string | null;
   }) => {
     try {
       if (data.id) {
         // Update
-        await api.put(`/classes/${data.id}`, { name: data.name });
+        await api.put(`/classes/${data.id}`, { name: data.name, details: data.details });
         toast.success("Class updated successfully!");
       } else {
         // Add
-        await api.post('/classes', { name: data.name });
+        await api.post('/classes', { name: data.name, details: data.details });
         toast.success("Class added successfully!");
       }
       fetchClasses(); // Refresh list
@@ -114,6 +116,7 @@ export default function ClassList() {
               ? {
                   id: editClass.id,
                   name: editClass.name,
+                  details: editClass.details || '',
                 }
               : undefined
           }
@@ -153,6 +156,7 @@ export default function ClassList() {
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Class Name</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Details</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Created At</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Updated At</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
@@ -169,6 +173,7 @@ export default function ClassList() {
                       <div className="text-sm font-medium text-gray-900">{cls.name}</div>
                     </div>
                   </td>
+                  <td className="px-4 py-4 text-sm text-gray-700">{cls.details || '-'}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">
                     {new Date(cls.createdAt).toLocaleDateString()}
                   </td>
@@ -191,7 +196,7 @@ export default function ClassList() {
           </table>
         </div>
 
-        {/* Mobile/Tablet Card View */}
+        {/* Mobile View */}
         <div className="lg:hidden divide-y divide-gray-200">
           {filteredClasses.map((cls, index) => (
             <div key={cls.id} className="p-4 hover:bg-gray-50 transition-colors">
@@ -203,6 +208,9 @@ export default function ClassList() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-gray-900 truncate">{cls.name}</div>
+                      {cls.details && (
+                        <div className="text-xs text-gray-600 truncate mt-1">{cls.details}</div>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
@@ -222,13 +230,13 @@ export default function ClassList() {
                     >
                       <Trash2 className="w-5 h-5 text-gray-600" />
                     </button>
+                    <button
+                      className="px-3 py-1 bg-green-500 text-white rounded"
+                      onClick={() => setEditClass(cls)}
+                    >
+                      Edit
+                    </button>
                   </div>
-                  <button
-                    className="mt-2 px-3 py-1 bg-green-500 text-white rounded"
-                    onClick={() => setEditClass(cls)}
-                  >
-                    Edit
-                  </button>
                 </div>
               </div>
             </div>

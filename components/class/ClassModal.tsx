@@ -7,24 +7,27 @@ interface Props {
   onSubmit: (data: {
     id?: number;
     name: string;
+    details?: string | null;
   }) => void;
   initialData?: {
     id?: number;
     name: string;
+    details?: string | null;
   };
 }
 
 export default function ClassModal({ onClose, onSubmit, initialData }: Props) {
   const [form, setForm] = useState({
     name: '',
+    details: '',
   });
 
   useEffect(() => {
-    if (initialData) setForm({ ...form, ...initialData });
+    if (initialData) setForm({ name: initialData.name || '', details: initialData.details || '' });
   }, [initialData]);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
@@ -42,22 +45,36 @@ export default function ClassModal({ onClose, onSubmit, initialData }: Props) {
           {initialData ? 'Edit Class' : 'Add Class'}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Name */}
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Class Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                name="name"
-                placeholder="Class Name"
-                value={form.name}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
+          {/* Class Name */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Class Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              name="name"
+              placeholder="Class Name"
+              value={form.name}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
           </div>
+
+          {/* Class Details */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Class Details
+            </label>
+            <textarea
+              name="details"
+              placeholder="Enter class details (optional)"
+              value={form.details}
+              onChange={handleChange}
+              rows={3}
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+            />
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
