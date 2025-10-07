@@ -38,6 +38,7 @@ interface Parent {
   contact: string;
   address?: string;
   status?: 'Active' | 'Inactive';
+  userId: number;
 }
 
 function getInitials(name: string) {
@@ -71,6 +72,7 @@ export default function ParentList() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [currentStudent, setCurrentStudent] = useState<Student | null>(null);
+  const [currentParent, setCurrentParent] = useState<Parent | null>(null);
 
   const fetchData = async () => {
     try {
@@ -94,7 +96,8 @@ export default function ParentList() {
         email: u.email,
         contact: u.parent?.contactNumber || '',
         address: u.address || '',
-        status: 'Active' as const
+        status: 'Active' as const,
+        userId: u.id
       }));
       setParents(ps);
     } catch (error) {
@@ -109,6 +112,19 @@ export default function ParentList() {
 
   const handleAddOrEdit = (student: Student) => {
     setCurrentStudent(student);
+    if (student.parent?.user) {
+      setCurrentParent({
+        id: student.parent.id,
+        name: student.parent.user.name,
+        email: student.parent.user.email,
+        contact: student.parent.contactNumber || '',
+        address: student.parent.user.address || '',
+        status: student.parent.status || 'Active',
+        userId: student.parent.user.id
+      });
+    } else {
+      setCurrentParent(null);
+    }
     setShowModal(true);
   };
 
@@ -130,6 +146,12 @@ export default function ParentList() {
     (s.parent?.user?.address ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setCurrentStudent(null);
+    setCurrentParent(null);
+  };
+
   if (loading) {
     return (
       <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
@@ -144,10 +166,8 @@ export default function ParentList() {
         <AssignParentModal
           studentId={currentStudent.id}
           parents={parents}
-          onClose={() => {
-            setShowModal(false);
-            setCurrentStudent(null);
-          }}
+          currentParent={currentParent}
+          onClose={handleCloseModal}
           onSuccess={fetchData}
         />
       )}
