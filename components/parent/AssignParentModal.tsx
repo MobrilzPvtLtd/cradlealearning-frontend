@@ -1,0 +1,302 @@
+"use client";
+
+import React, { useState } from "react";
+import { toast } from "react-toastify";
+import { X } from "lucide-react";
+import api from "@/utils/axiosApi";
+
+interface Parent {
+  id: number;
+  name: string;
+  email: string;
+  contact: string;
+  address?: string;
+}
+
+interface Props {
+  studentId: number;
+  parents: Parent[];
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export default function AssignParentModal({
+  studentId,
+  parents,
+  onClose,
+  onSuccess,
+}: Props) {
+  const [activeTab, setActiveTab] = useState<"add" | "search">("search");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [addForm, setAddForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    contact: "",
+    address: "",
+  });
+
+  const handleAddChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
+    setAddForm({ ...addForm, [e.target.name]: e.target.value });
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Search is triggered on button click; filtering happens reactively
+  };
+
+  const filteredParents = parents.filter(
+    (p) =>
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.contact.includes(searchTerm)
+  );
+
+  const handleSelectParent = async (parentId: number) => {
+    try {
+      await api.post(`/students/${studentId}/assign-parent`, { parentId });
+      toast.success("Parent assigned successfully!");
+      onSuccess();
+      onClose();
+    } catch (error: any) {
+      toast.error("Failed to assign parent");
+    }
+  };
+
+  const handleCreateParent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { name, email, password, contact, address } = addForm;
+    if (!name || !email || !password || !contact) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    try {
+      await api.post(`/students/${studentId}/assign-parent`, {
+        name,
+        email,
+        password,
+        contactNumber: contact,
+        address: address || null,
+      });
+      toast.success("New parent created and assigned!");
+      setAddForm({
+        name: "",
+        email: "",
+        password: "",
+        contact: "",
+        address: "",
+      });
+      onSuccess();
+      onClose();
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "Failed to create parent");
+    }
+  };
+
+  const handleOverlayClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/80 flex items-center justify-center z-50"
+      onClick={handleOverlayClick}
+    >
+      <div
+        className="bg-white rounded-xl p-8 w-full max-w-lg shadow-2xl border border-gray-200 max-h-[90vh] overflow-y-auto relative"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        <h2 className="text-xl font-bold mb-6 text-center">Assign Parent</h2>
+
+        {/* Tabs */}
+        <div className="flex mb-6 border-b border-gray-200">
+          <button
+            className={`flex-1 py-2 px-4 font-medium rounded-t-lg transition-colors ${
+              activeTab === "search"
+                ? "bg-blue-500 text-white border-b-2 border-blue-500"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+            onClick={() => setActiveTab("search")}
+          >
+            Search Existing
+          </button>
+          <button
+            className={`flex-1 py-2 px-4 font-medium rounded-t-lg transition-colors ${
+              activeTab === "add"
+                ? "bg-blue-500 text-white border-b-2 border-blue-500"
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+            onClick={() => setActiveTab("add")}
+          >
+            Add New
+          </button>
+        </div>
+
+        {activeTab === "search" && (
+          <div>
+            <form onSubmit={handleSearchSubmit} className="mb-4">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Search by name, email or contact..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                  className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors flex items-center gap-2"
+                >
+                  Search
+                </button>
+              </div>
+            </form>
+            {searchTerm ? (
+              filteredParents.length > 0 ? (
+                <div className="space-y-3 max-h-60 overflow-y-auto">
+                  {filteredParents.map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3 border border-gray-200 rounded-lg bg-gray-50"
+                    >
+                      <div className="font-medium text-gray-900">{p.name}</div>
+                      <div className="text-sm text-gray-600">{p.email}</div>
+                      <div className="text-sm text-gray-600">{p.contact}</div>
+                      {p.address && (
+                        <div className="text-sm text-gray-600">{p.address}</div>
+                      )}
+                      <button
+                        className="mt-2 w-full px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+                        onClick={() => handleSelectParent(p.id)}
+                      >
+                        Select
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-gray-500 py-8">
+                  No parents found matching your search.
+                </p>
+              )
+            ) : (
+              <p className="text-center text-gray-500 py-8">
+                Enter a search term to find existing parents.
+              </p>
+            )}
+          </div>
+        )}
+
+        {activeTab === "add" && (
+          <form onSubmit={handleCreateParent} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="name"
+                type="text"
+                placeholder="Name"
+                value={addForm.name}
+                onChange={handleAddChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Email <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="email"
+                type="email"
+                placeholder="Email"
+                value={addForm.email}
+                onChange={handleAddChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Password <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="password"
+                type="password"
+                placeholder="Password"
+                value={addForm.password}
+                onChange={handleAddChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+                minLength={6}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Contact <span className="text-red-500">*</span>
+              </label>
+              <input
+                name="contact"
+                type="text"
+                placeholder="Contact"
+                value={addForm.contact}
+                onChange={handleAddChange}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Address
+              </label>
+              <textarea
+                name="address"
+                placeholder="Address"
+                value={addForm.address}
+                onChange={handleAddChange}
+                rows={3}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 font-medium"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+              >
+                Create & Assign
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
