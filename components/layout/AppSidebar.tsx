@@ -19,7 +19,8 @@ import {
   Users,
   UserStar,
 } from "lucide-react";
-import Cookies from "js-cookie";
+import Cookies from 'universal-cookie';
+
 
 type NavItem = {
   name: string;
@@ -112,15 +113,13 @@ const cashierNavItems: NavItem[] = [
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
   const pathname = usePathname();
+  const cookies = new Cookies();
 
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
-    const getRole = Cookies.get("user")
-      ? JSON.parse(Cookies.get("user") || "").role
-      : null;
-    // console.log('object',getRole)
-    setUserRole(getRole || null);
+    const getRole = cookies.get("user")
+    setUserRole(getRole.role || null);
   }, []);
   
   const navItems = userRole === "SUPER_ADMIN" ? superadminNavItems : cashierNavItems;
