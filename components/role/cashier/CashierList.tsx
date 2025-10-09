@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { Search, Trash2, Edit, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Trash2, Edit, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { toast } from 'react-toastify';
 import CashierModal from './CashierModal';
-import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import api from '@/utils/axiosApi';
+import { AxiosError } from 'axios';
 
 interface Cashier {
   id: string;
@@ -15,147 +18,164 @@ interface Cashier {
     color: string;
   };
   phone: string;
-  shift: string;
-  status: 'Active' | 'Inactive';
+  address: string;
+  role: string;
+}
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  contactNumber?: string;
+  address?: string;
+  role: string;
+}
+
+interface ApiResponse {
+  data: User[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
+}
+
+interface ApiError {
+  error: string;
 }
 
 function getInitials(name: string) {
   return name.split(' ').map(n => n[0]).join('').toUpperCase();
 }
 
-function getColor(index: number) {
+function getColorFromName(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
   const colors = [
     'bg-blue-100 text-blue-600',
     'bg-pink-100 text-pink-600',
     'bg-cyan-100 text-cyan-600',
     'bg-orange-100 text-orange-600'
   ];
-  return colors[index % colors.length];
+  return colors[Math.abs(hash) % colors.length];
 }
 
 export default function CashierList() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [cashiers, setCashiers] = useState<Cashier[]>([
-    {
-      id: '1',
-      user: {
-        name: 'Eve Davis',
-        email: 'eve.davis@store.com',
-        initials: 'ED',
-        color: 'bg-blue-100 text-blue-600'
-      },
-      phone: '9876543214',
-      shift: 'Morning',
-      status: 'Active'
-    },
-    {
-      id: '2',
-      user: {
-        name: 'Frank Garcia',
-        email: 'frank.garcia@store.com',
-        initials: 'FG',
-        color: 'bg-pink-100 text-pink-600'
-      },
-      phone: '9876543215',
-      shift: 'Evening',
-      status: 'Active'
-    },
-    {
-      id: '3',
-      user: {
-        name: 'Grace Thompson',
-        email: 'grace.thompson@store.com',
-        initials: 'GT',
-        color: 'bg-cyan-100 text-cyan-600'
-      },
-      phone: '9876543216',
-      shift: 'Night',
-      status: 'Inactive'
-    },
-    {
-      id: '4',
-      user: {
-        name: 'Henry Rodriguez',
-        email: 'henry.rodriguez@store.com',
-        initials: 'HR',
-        color: 'bg-orange-100 text-orange-600'
-      },
-      phone: '9876543217',
-      shift: 'Morning',
-      status: 'Active'
-    },
-  ]);
+  const [cashiers, setCashiers] = useState<Cashier[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editCashier, setEditCashier] = useState<Cashier | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const limit = 10;
+
+  const fetchData = async (page: number, search: string = '') => {
+    try {
+      setLoading(true);
+      let url = `/users?role=CASHIER&page=${page}&limit=${limit}`;
+      if (search.trim()) {
+        url = `/users/search?query=${encodeURIComponent(search)}&role=CASHIER&page=${page}&limit=${limit}`;
+      }
+      const response = await api.get<ApiResponse>(url);
+      const users = response.data.data;
+      const mappedCashiers = users.map((u) => ({
+        id: u.id.toString(),
+        user: {
+          name: u.name,
+          email: u.email,
+          initials: getInitials(u.name),
+          color: getColorFromName(u.name),
+        },
+        phone: u.contactNumber || '',
+        address: u.address || '',
+        role: u.role,
+      }));
+      setCashiers(mappedCashiers);
+      setTotalPages(response.data.meta.pages);
+      setTotalItems(response.data.meta.total);
+    } catch (error: unknown) {
+      const axiosError = error as AxiosError<ApiError>;
+      toast.error(axiosError.response?.data?.error || 'Failed to fetch cashiers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    fetchData(currentPage, searchTerm);
+  }, [currentPage, searchTerm]);
 
   // Add or Update cashier
-  const handleSubmit = (data: {
+  const handleSubmit = async (data: {
     id?: string;
     name: string;
     email: string;
     phone: string;
-    shift: string;
-    status: 'Active' | 'Inactive';
+    address: string;
+    password?: string;
   }) => {
-    if (data.id) {
-      // Update
-      setCashiers(cashiers =>
-        cashiers.map(c =>
-          c.id === data.id
-            ? {
-                ...c,
-                user: {
-                  name: data.name,
-                  email: data.email,
-                  initials: getInitials(data.name),
-                  color: c.user.color,
-                },
-                phone: data.phone,
-                shift: data.shift,
-                status: data.status,
-              }
-            : c
-        )
-      );
-      toast.success('Cashier data updated');
-    } else {
-      // Add
-      const newId = (cashiers.length + 1).toString();
-      setCashiers([
-        ...cashiers,
-        {
-          id: newId,
-          user: {
-            name: data.name,
-            email: data.email,
-            initials: getInitials(data.name),
-            color: getColor(cashiers.length),
-          },
-          phone: data.phone,
-          shift: data.shift,
-          status: data.status,
-        },
-      ]);
-      toast.success('Cashier data added');
+    try {
+      if (data.id) {
+        // Update
+        await api.put(`/users/${data.id}`, {
+          name: data.name,
+          email: data.email,
+          contactNumber: data.phone,
+          address: data.address || null,
+        });
+        toast.success('Cashier data updated');
+      } else {
+        // Add
+        await api.post('/users', {
+          name: data.name,
+          email: data.email,
+          password: data.password!,
+          role: 'CASHIER',
+          contactNumber: data.phone,
+          address: data.address || null,
+        });
+        toast.success('Cashier data added');
+      }
+      setEditCashier(null);
+      setShowModal(false);
+      setCurrentPage(1);
+      fetchData(1, searchTerm);
+    } catch (error: unknown) {
+      const axiosError = error as AxiosError<ApiError>;
+      toast.error(axiosError.response?.data?.error || 'Failed to save cashier');
     }
-    setEditCashier(null);
-    setShowModal(false);
   };
 
   // Delete cashier
-  const handleDelete = (id: string) => {
-    setCashiers(cashiers => cashiers.filter(c => c.id !== id));
-    toast.error('Cashier data deleted');
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Are you sure you want to delete this cashier?')) return;
+    try {
+      await api.delete(`/users/${id}`);
+      toast.success('Cashier data deleted');
+      setCurrentPage(1);
+      fetchData(1, searchTerm);
+    } catch (error: unknown) {
+      const axiosError = error as AxiosError<ApiError>;
+      toast.error(axiosError.response?.data?.error || 'Failed to delete cashier');
+    }
   };
 
-  // Filter cashiers
-  const filteredCashiers = cashiers.filter(c =>
-    c.user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.phone.includes(searchTerm) ||
-    c.shift.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.status.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  if (loading) {
+    return <div className="w-full p-4 md:p-6 bg-gray-50">Loading...</div>;
+  }
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
@@ -174,8 +194,7 @@ export default function CashierList() {
                   name: editCashier.user.name,
                   email: editCashier.user.email,
                   phone: editCashier.phone,
-                  shift: editCashier.shift,
-                  status: editCashier.status,
+                  address: editCashier.address,
                 }
               : undefined
           }
@@ -208,42 +227,36 @@ export default function CashierList() {
           </div>
         </div>
 
-
         {/* Desktop Table View */}
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Name</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Email</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Phone</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Shift</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Status</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Address</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Role</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredCashiers.map((cashier) => (
+              {cashiers.map((cashier) => (
                 <tr key={cashier.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-full ${cashier.user.color} flex items-center justify-center font-medium text-sm`}>
                         {cashier.user.initials}
                       </div>
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">{cashier.user.name}</div>
-                        <div className="text-sm text-gray-500">{cashier.user.email}</div>
-                      </div>
+                      <div className="text-sm font-medium text-gray-900">{cashier.user.name}</div>
                     </div>
                   </td>
+                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.user.email}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{cashier.phone}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.shift}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.address}</td>
                   <td className="px-4 py-4">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
-                      cashier.status === 'Active' 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {cashier.status}
+                    <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                      {cashier.role}
                     </span>
                   </td>
                   <td className="flex px-4 py-4 gap-2">
@@ -258,9 +271,9 @@ export default function CashierList() {
                   </td>
                 </tr>
               ))}
-              {filteredCashiers.length === 0 && (
+              {cashiers.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
                     No cashiers found.
                   </td>
                 </tr>
@@ -271,7 +284,7 @@ export default function CashierList() {
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {filteredCashiers.map((cashier) => (
+          {cashiers.map((cashier) => (
             <div key={cashier.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
@@ -290,18 +303,12 @@ export default function CashierList() {
                       <span className="ml-1 text-gray-900 block truncate">{cashier.phone}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Shift</span>
-                      <span className="ml-1 text-gray-900 block truncate">{cashier.shift}</span>
+                      <span className="text-gray-500">Role</span>
+                      <span className="ml-1 text-gray-900 block">{cashier.role}</span>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
-                      cashier.status === 'Active' 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {cashier.status}
-                    </span>
+                  <div className="text-sm text-gray-600 mb-3 truncate">{cashier.address}</div>
+                  <div className="flex items-center justify-end mb-3">
                     <button
                       className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                       onClick={() => handleDelete(cashier.id)}
@@ -319,11 +326,58 @@ export default function CashierList() {
               </div>
             </div>
           ))}
-          {filteredCashiers.length === 0 && (
+          {cashiers.length === 0 && (
             <div className="p-8 text-center text-gray-500">
               No cashiers found.
             </div>
           )}
+        </div>
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-gray-200 bg-white rounded-b-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex flex-1 md:hidden">
+              <span className="text-sm text-gray-700">
+                Showing{' '}
+                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
+                to{' '}
+                <span className="font-medium">{Math.min((currentPage - 1) * limit + cashiers.length, totalItems)}</span>{' '}
+                of{' '}
+                <span className="font-medium">{totalItems}</span>{' '}
+                results
+              </span>
+            </div>
+            <div className="hidden md:flex flex-1 justify-between items-center">
+              <span className="text-sm text-gray-700">
+                Showing{' '}
+                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
+                to{' '}
+                <span className="font-medium">{Math.min((currentPage - 1) * limit + cashiers.length, totalItems)}</span>{' '}
+                of{' '}
+                <span className="font-medium">{totalItems}</span>{' '}
+                results
+              </span>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-3 py-2 text-sm font-medium text-gray-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

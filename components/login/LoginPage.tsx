@@ -9,6 +9,7 @@ import api from "@/utils/axiosApi";
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState('SUPER_ADMIN');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
   const [loading, setLoading] = useState(false);
@@ -37,7 +38,7 @@ const LoginPage: React.FC = () => {
     if (validateForm() && !loading) {
       setLoading(true);
       try {
-        const response = await api.post('/auth/login', { email, password });
+        const response = await api.post('/auth/login', { email, password, role });
         const { accessToken, refreshToken, user } = response.data;
         if (user.role === 'PARENT') {
           setErrors({ general: 'Parents must login through the mobile app.' });
@@ -69,6 +70,10 @@ const LoginPage: React.FC = () => {
         setLoading(false);
       }
     }
+  };
+
+  const toggleRole = () => {
+    setRole(prev => prev === 'SUPER_ADMIN' ? 'CASHIER' : 'SUPER_ADMIN');
   };
 
   return (
@@ -189,6 +194,17 @@ const LoginPage: React.FC = () => {
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+          </div>
+
+          <div className="text-center mt-4">
+            <button
+              type="button"
+              onClick={toggleRole}
+              className="text-sm text-blue-600 hover:text-blue-500 underline focus:outline-none"
+              disabled={loading}
+            >
+              {role === 'SUPER_ADMIN' ? 'Login as Cashier' : 'Login as Super Admin'}
             </button>
           </div>
         </form>

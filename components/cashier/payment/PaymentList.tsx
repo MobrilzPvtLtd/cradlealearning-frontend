@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, Eye, Download, RefreshCw, CheckCircle, XCircle } from 'lucide-react';
+import { Search, Eye, Download, RefreshCw} from 'lucide-react';
 import PaymentActionModal from './PaymentModal';
 
 
@@ -20,9 +20,7 @@ interface Payment {
   proofUrl?: string; // Placeholder for payment proof (e.g., image/PDF URL)
 }
 
-function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
-}
+ 
 
 function getColor(index: number) {
   const colors = [

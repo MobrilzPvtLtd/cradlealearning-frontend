@@ -7,29 +7,26 @@ interface Props {
     name: string;
     email: string;
     phone: string;
-    shift: string;
-    status: 'Active' | 'Inactive';
+    address: string;
+    password?: string;
   }) => void;
   initialData?: {
     id?: string;
     name: string;
     email: string;
     phone: string;
-    shift: string;
-    status: 'Active' | 'Inactive';
+    address: string;
   };
 }
 
-const shiftOptions = ['Morning', 'Evening', 'Night', 'Weekend'];
-const statusOptions = ['Active', 'Inactive'];
-
 export default function CashierModal({ onClose, onSubmit, initialData }: Props) {
+  const isEditing = !!initialData;
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    shift: '',
-    status: '' as 'Active' | 'Inactive',
+    password: '',
+    address: '',
   });
 
   useEffect(() => {
@@ -38,8 +35,8 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
         name: initialData.name || '',
         email: initialData.email || '',
         phone: initialData.phone || '',
-        shift: initialData.shift || '',
-        status: initialData.status || '',
+        password: '',
+        address: initialData.address || '',
       });
     } else {
       // Reset form for new cashier
@@ -47,24 +44,31 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
         name: '',
         email: '',
         phone: '',
-        shift: '',
-        status: 'Active' as const, // Default to Active
+        password: '',
+        address: '',
       });
     }
   }, [initialData]);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.phone || !form.shift || !form.status) {
+    if (!form.name || !form.email || !form.phone) {
       return; // Basic validation (can enhance with libraries like React Hook Form)
     }
-    onSubmit({ ...form, id: initialData?.id });
+    if (!isEditing && (!form.password || form.password.length < 6)) {
+      return;
+    }
+    onSubmit({ 
+      ...form, 
+      id: initialData?.id,
+      password: isEditing ? undefined : form.password 
+    });
   };
 
   return (
@@ -105,59 +109,51 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
               />
             </div>
           </div>
-          {/* Phone & Shift */}
-          <div className="grid grid-cols-2 gap-4">
+          {!isEditing && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Phone <span className="text-red-500">*</span>
+                Password <span className="text-red-500">*</span>
               </label>
               <input
-                name="phone"
-                type="tel"
-                placeholder="Phone Number"
-                value={form.phone}
+                name="password"
+                type="password"
+                placeholder="Password (min 6 characters)"
+                value={form.password}
                 onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
+                minLength={6}
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Shift <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="shift"
-                value={form.shift}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              >
-                <option value="" disabled>Select shift</option>
-                {shiftOptions.map((shift) => (
-                  <option key={shift} value={shift}>{shift}</option>
-                ))}
-              </select>
-            </div>
+          )}
+          {/* Phone */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Phone <span className="text-red-500">*</span>
+            </label>
+            <input
+              name="phone"
+              type="tel"
+              placeholder="Phone Number"
+              value={form.phone}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            />
           </div>
-          {/* Status */}
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Status <span className="text-red-500">*</span>
-              </label>
-              <select
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              >
-                <option value="" disabled>Select status</option>
-                {statusOptions.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
+          {/* Address */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Address
+            </label>
+            <textarea
+              name="address"
+              placeholder="Address"
+              value={form.address}
+              onChange={handleChange}
+              rows={3}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+            />
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <button

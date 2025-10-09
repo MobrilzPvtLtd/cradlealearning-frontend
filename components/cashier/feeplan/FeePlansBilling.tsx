@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Search, Plus, Edit, Trash2, FileText } from 'lucide-react';
 import FeePlanModal from './FeePlanModal';
 import AssignmentModal from './AssignmentModal';
@@ -37,19 +37,7 @@ interface Assignment {
   };
 }
 
-function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
-}
-
-function getColor(index: number) {
-  const colors = [
-    'bg-blue-100 text-blue-600',
-    'bg-pink-100 text-pink-600',
-    'bg-cyan-100 text-cyan-600',
-    'bg-orange-100 text-orange-600'
-  ];
-  return colors[index % colors.length];
-}
+ 
 
 export default function FeePlansBilling() {
   const [activeTab, setActiveTab] = useState<'plans' | 'assignments'>('plans');

@@ -20,13 +20,7 @@ interface Props {
   };
 }
 
-interface FeePlan {
-  id?: string;
-  name: string;
-  category: string;
-  amount: number;
-  frequency: string;
-}
+ 
 
 const categoryOptions = ['Tuition', 'Activity', 'Transport', 'Other'];
 const frequencyOptions = ['Monthly', 'Quarterly', 'Annually'];
@@ -43,9 +37,9 @@ export default function FeePlanModal({ onClose, onSubmit, initialData }: Props) 
     if (initialData) {
       setForm({
         name: initialData.name,
-        category: initialData.category as any,
+        category: initialData.category,
         amount: initialData.amount,
-        frequency: initialData.frequency as any,
+        frequency: initialData.frequency,
       });
     }
   }, [initialData]);

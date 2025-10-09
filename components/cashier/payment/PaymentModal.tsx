@@ -84,7 +84,7 @@ export default function PaymentActionModal({ payment, action, onClose, onAction 
           {action === 'refund' && (
             <div className="mt-4 text-sm text-gray-700">
               Are you sure you want to refund ₹{payment.amount.toLocaleString()} to {payment.customer.name}?
-              This will mark the payment as "Refunded" and set the outstanding balance to ₹0.
+              This will mark the payment as &quot;Refunded&quot; and set the outstanding balance to ₹0.
             </div>
           )}
         </div>

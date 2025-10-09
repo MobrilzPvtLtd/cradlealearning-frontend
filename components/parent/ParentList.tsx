@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
-import { Search, Trash2, Edit } from "lucide-react";
+import { useState, useEffect } from 'react';
+import { Search, Trash2, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
 import { ToastContainer, toast } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
@@ -20,14 +20,11 @@ interface Student {
   updatedAt: string;
   parent?: {
     id: number;
-    user: {
-      id: number;
-      name: string;
-      email: string;
-      address?: string | null;
-    };
+    name: string;
+    email: string;
+    role: string;
     contactNumber?: string;
-    status?: 'Active' | 'Inactive';
+    address?: string | null;
   } | null;
 }
 
@@ -39,6 +36,16 @@ interface Parent {
   address?: string;
   status?: 'Active' | 'Inactive';
   userId: number;
+}
+
+interface ApiResponse {
+  data: any[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  };
 }
 
 function getInitials(name: string) {
@@ -67,60 +74,54 @@ function mapStatus(status: 'ACTIVE' | 'INACTIVE'): string {
 
 export default function ParentList() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [students, setStudents] = useState<Student[]>([]);
-  const [parents, setParents] = useState<Parent[]>([]);
+  const [students, setStudents] = useState<Student[]>([]); 
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [currentStudent, setCurrentStudent] = useState<Student | null>(null);
   const [currentParent, setCurrentParent] = useState<Parent | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const limit = 10;
 
-  const fetchData = async () => {
+  const fetchStudents = async (page: number, search: string = '') => {
     try {
       setLoading(true);
-      const res = await api.get('/students');
-      setStudents(res.data);
+      let url = `/students?page=${page}&limit=${limit}`;
+      if (search.trim()) {
+        url = `/students/search?query=${encodeURIComponent(search)}&page=${page}&limit=${limit}`;
+      }
+      const response = await api.get<ApiResponse>(url);
+      setStudents(response.data.data);
+      setTotalPages(response.data.meta.pages);
+      setTotalItems(response.data.meta.total);
     } catch (error: any) {
-      toast.error('Failed to fetch students');
+      toast.error(error.response?.data?.error || 'Failed to fetch students');
     } finally {
       setLoading(false);
     }
   };
-
-  const fetchParents = async () => {
-    try {
-      const res = await api.get('/users');
-      const parentUsers = res.data.filter((u: any) => u.role === 'PARENT');
-      const ps: Parent[] = parentUsers.map((u: any) => ({
-        id: u.parent?.id ?? 0,
-        name: u.name,
-        email: u.email,
-        contact: u.parent?.contactNumber || '',
-        address: u.address || '',
-        status: 'Active' as const,
-        userId: u.id
-      }));
-      setParents(ps);
-    } catch (error) {
-      // Silent fail
-    }
-  };
+ 
 
   useEffect(() => {
-    fetchData();
-    fetchParents();
-  }, []);
+    setCurrentPage(1);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    fetchStudents(currentPage, searchTerm);
+  }, [currentPage, searchTerm]);
 
   const handleAddOrEdit = (student: Student) => {
     setCurrentStudent(student);
-    if (student.parent?.user) {
+    if (student.parent) {
       setCurrentParent({
         id: student.parent.id,
-        name: student.parent.user.name,
-        email: student.parent.user.email,
+        name: student.parent.name,
+        email: student.parent.email,
         contact: student.parent.contactNumber || '',
-        address: student.parent.user.address || '',
-        status: student.parent.status || 'Active',
-        userId: student.parent.user.id
+        address: student.parent.address || '',
+        status: 'Active',
+        userId: student.parent.id
       });
     } else {
       setCurrentParent(null);
@@ -133,23 +134,21 @@ export default function ParentList() {
     try {
       await api.put(`/students/${id}`, { parentId: null });
       toast.success("Parent removed successfully!");
-      fetchData();
+      setCurrentPage(1);
+      fetchStudents(1, searchTerm);
     } catch (error: any) {
       toast.error("Failed to remove parent");
     }
   };
 
-  const filteredStudents = students.filter(s =>
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (s.parent?.user?.name?.toLowerCase() ?? '').includes(searchTerm.toLowerCase()) ||
-    (s.parent?.contactNumber ?? '').includes(searchTerm) ||
-    (s.parent?.user?.address ?? '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   const handleCloseModal = () => {
     setShowModal(false);
     setCurrentStudent(null);
     setCurrentParent(null);
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
 
   if (loading) {
@@ -165,10 +164,12 @@ export default function ParentList() {
       {showModal && currentStudent && (
         <AssignParentModal
           studentId={currentStudent.id}
-          parents={parents}
           currentParent={currentParent}
           onClose={handleCloseModal}
-          onSuccess={fetchData}
+          onSuccess={() => {
+            setCurrentPage(1);
+            fetchStudents(1, searchTerm);
+          }}
         />
       )}
       <ToastContainer position="top-right" autoClose={3000} />
@@ -206,9 +207,9 @@ export default function ParentList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredStudents.map((student, index) => {
-                const hasParent = !!student.parentId;
-                const parentAddress = student.parent?.user?.address ?? '';
+              {students?.map((student, index) => {
+                const hasParent = !!student.parent;
+                const parentAddress = student.parent?.address ?? '';
                 return (
                   <tr key={student.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-4">
@@ -223,7 +224,7 @@ export default function ParentList() {
                     </td>
                     <td className="px-4 py-4">
                       {hasParent ? (
-                        <div className="text-sm font-medium text-gray-900">{student.parent!.user?.name}</div>
+                        <div className="text-sm font-medium text-gray-900">{student.parent!.name}</div>
                       ) : (
                         <button
                           className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600 transition-colors"
@@ -234,7 +235,7 @@ export default function ParentList() {
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm text-gray-900">{student.parent?.contactNumber ?? '-'}</td>
-                    <td className="px-4 py-4 text-sm text-gray-900">{student.parent?.user?.email ?? '-'}</td>
+                    <td className="px-4 py-4 text-sm text-gray-900">{student.parent?.email ?? '-'}</td>
                     <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">{hasParent ? parentAddress : '-'}</td>
                     <td className="flex px-4 py-4 gap-2">
                       {hasParent && (
@@ -259,9 +260,9 @@ export default function ParentList() {
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {filteredStudents.map((student, index) => {
+          {students?.map((student, index) => {
             const hasParent = !!student.parent;
-            const parentAddress = student.parent?.user?.address ?? '';
+            const parentAddress = student.parent?.address ?? '';
             return (
               <div key={student.id} className="p-4 hover:bg-gray-50 transition-colors">
                 <div className="flex items-start gap-3">
@@ -277,7 +278,7 @@ export default function ParentList() {
                     <div className="mb-3">
                       <span className="text-gray-500 block">Parent</span>
                       {hasParent ? (
-                        <div className="text-gray-900 text-sm">{student.parent!.user?.name}</div>
+                        <div className="text-gray-900 text-sm">{student.parent!.name}</div>
                       ) : (
                         <button
                           className="px-3 py-1 bg-blue-500 text-white rounded text-sm mt-1 hover:bg-blue-600 transition-colors"
@@ -294,7 +295,7 @@ export default function ParentList() {
                       </div>
                       <div>
                         <span className="text-gray-500">Email</span>
-                        <span className="ml-1 text-gray-900 block">{student.parent?.user?.email ?? '-'}</span>
+                        <span className="ml-1 text-gray-900 block">{student.parent?.email ?? '-'}</span>
                       </div>
                     </div>
                     <div className="mb-3">
@@ -326,11 +327,58 @@ export default function ParentList() {
           })}
         </div>
 
-        {filteredStudents.length === 0 && !loading && (
+        {students?.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No students found.
           </div>
         )}
+
+        {/* Pagination */}
+        <div className="px-4 py-3 border-t border-gray-200 bg-white rounded-b-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex flex-1 md:hidden">
+              <span className="text-sm text-gray-700">
+                Showing{' '}
+                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
+                to{' '}
+                <span className="font-medium">{Math.min((currentPage - 1) * limit + students.length, totalItems)}</span>{' '}
+                of{' '}
+                <span className="font-medium">{totalItems}</span>{' '}
+                results
+              </span>
+            </div>
+            <div className="hidden md:flex flex-1 justify-between items-center">
+              <span className="text-sm text-gray-700">
+                Showing{' '}
+                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
+                to{' '}
+                <span className="font-medium">{Math.min((currentPage - 1) * limit + students.length, totalItems)}</span>{' '}
+                of{' '}
+                <span className="font-medium">{totalItems}</span>{' '}
+                results
+              </span>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-3 py-2 text-sm font-medium text-gray-700">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

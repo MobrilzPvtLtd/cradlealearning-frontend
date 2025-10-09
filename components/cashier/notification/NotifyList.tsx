@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, Send, CheckSquare, Square } from 'lucide-react';
+import { Search, Send} from 'lucide-react';
 import ReminderModal from './ReminderModal';
 
 
@@ -19,27 +19,8 @@ interface Payment {
   outstandingBalance: number;
 }
 
-function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
-}
 
-function getColor(index: number) {
-  const colors = [
-    'bg-blue-100 text-blue-600',
-    'bg-pink-100 text-pink-600',
-    'bg-cyan-100 text-cyan-600',
-    'bg-orange-100 text-orange-600'
-  ];
-  return colors[index % colors.length];
-}
-
-function calculateStatus(dueDate: string, outstandingBalance: number): 'Upcoming' | 'Overdue' | 'Paid' {
-  if (outstandingBalance === 0) return 'Paid';
-  const today = new Date('2025-10-01');
-  const due = new Date(dueDate);
-  const diffDays = (due.getTime() - today.getTime()) / (1000 * 3600 * 24);
-  return diffDays < 0 ? 'Overdue' : diffDays <= 7 ? 'Upcoming' : 'Paid';
-}
+  
 
 export default function NotificationList() {
   const [searchTerm, setSearchTerm] = useState('');

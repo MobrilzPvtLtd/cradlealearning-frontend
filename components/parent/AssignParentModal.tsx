@@ -16,16 +16,14 @@ interface Parent {
 }
 
 interface Props {
-  studentId: number;
-  parents: Parent[];
+  studentId: number; 
   currentParent?: Parent | null;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 export default function AssignParentModal({
-  studentId,
-  parents,
+  studentId, 
   currentParent,
   onClose,
   onSuccess,
@@ -33,6 +31,7 @@ export default function AssignParentModal({
   const isEditing = !!currentParent;
   const [activeTab, setActiveTab] = useState<"add" | "search">("search");
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchedParents, setSearchedParents] = useState<Parent[]>([]);
   const [addForm, setAddForm] = useState({
     name: "",
     email: "",
@@ -73,17 +72,31 @@ export default function AssignParentModal({
     setSearchTerm(e.target.value);
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Search is triggered on button click; filtering happens reactively
+    const trimmedSearchTerm = searchTerm.trim();
+    if (!trimmedSearchTerm) {
+      toast.error("Please enter a search term");
+      return;
+    }
+    try {
+      const response = await api.get(`/users/search?query=${encodeURIComponent(trimmedSearchTerm)}&role=PARENT`);
+      const users = response.data.data;
+      const parentUsers = users.map((u: any) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        contact: u.contactNumber || '',
+        address: u.address,
+        status: 'Active' as const,
+        userId: u.id,
+      }));
+      setSearchedParents(parentUsers);
+    } catch (error: any) {
+      toast.error("Failed to search parents");
+      setSearchedParents([]);
+    }
   };
-
-  const filteredParents = parents.filter(
-    (p) =>
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.contact.includes(searchTerm)
-  );
 
   const handleSelectParent = async (parentId: number) => {
     try {
@@ -291,7 +304,7 @@ export default function AssignParentModal({
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      placeholder="Search by name, email or contact..."
+                      placeholder="Search by email or contact number..."
                       value={searchTerm}
                       onChange={handleSearchChange}
                       className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -304,34 +317,32 @@ export default function AssignParentModal({
                     </button>
                   </div>
                 </form>
-                {searchTerm ? (
-                  filteredParents.length > 0 ? (
-                    <div className="space-y-3 max-h-60 overflow-y-auto">
-                      {filteredParents.map((p) => (
-                        <div
-                          key={p.id}
-                          className="p-3 border border-gray-200 rounded-lg bg-gray-50"
+                {searchedParents.length > 0 ? (
+                  <div className="space-y-3 max-h-60 overflow-y-auto">
+                    {searchedParents.map((p) => (
+                      <div
+                        key={p.id}
+                        className="p-3 border border-gray-200 rounded-lg bg-gray-50"
+                      >
+                        <div className="font-medium text-gray-900">{p.name}</div>
+                        <div className="text-sm text-gray-600">{p.email}</div>
+                        <div className="text-sm text-gray-600">{p.contact}</div>
+                        {p.address && (
+                          <div className="text-sm text-gray-600">{p.address}</div>
+                        )}
+                        <button
+                          className="mt-2 w-full px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+                          onClick={() => handleSelectParent(p.id)}
                         >
-                          <div className="font-medium text-gray-900">{p.name}</div>
-                          <div className="text-sm text-gray-600">{p.email}</div>
-                          <div className="text-sm text-gray-600">{p.contact}</div>
-                          {p.address && (
-                            <div className="text-sm text-gray-600">{p.address}</div>
-                          )}
-                          <button
-                            className="mt-2 w-full px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
-                            onClick={() => handleSelectParent(p.id)}
-                          >
-                            Select
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-center text-gray-500 py-8">
-                      No parents found matching your search.
-                    </p>
-                  )
+                          Select
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : searchTerm ? (
+                  <p className="text-center text-gray-500 py-8">
+                    No parents found matching your search.
+                  </p>
                 ) : (
                   <p className="text-center text-gray-500 py-8">
                     Enter a search term to find existing parents.

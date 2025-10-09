@@ -60,9 +60,9 @@ export default function StudentList() {
         api.get('/students'),
         api.get('/classes')
       ]);
-      setStudents(studentsRes.data);
+      setStudents(studentsRes.data.data || studentsRes.data || []);
       setClasses(classesRes.data);
-    } catch (error: any) {
+    } catch {
       toast.error('Failed to fetch data');
     } finally {
       setLoading(false);
@@ -103,7 +103,7 @@ export default function StudentList() {
         toast.success("Student added successfully!");
       }
       fetchData(); // Refresh list
-    } catch (error: any) {
+    } catch {
       toast.error("Failed to save student");
     }
     setEditStudent(null);
@@ -117,7 +117,7 @@ export default function StudentList() {
       await api.delete(`/students/${id}`);
       toast.success("Student deleted successfully!");
       fetchData(); // Refresh list
-    } catch (error: any) {
+    } catch {
       toast.error("Failed to delete student");
     }
   };
@@ -125,7 +125,7 @@ export default function StudentList() {
   // Filter students
   const filteredStudents = students.filter(s =>
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.class?.name.includes(searchTerm)
+    s.class?.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (loading) {
@@ -174,7 +174,7 @@ export default function StudentList() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
                   type="text"
-                  placeholder="Search..."
+                  placeholder="Search by name or class..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
