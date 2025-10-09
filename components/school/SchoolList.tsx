@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { Upload, Building, Mail, Phone, DollarSign, FileText } from 'lucide-react';
+import Image from 'next/image';
 
 interface FeePlan {
   id: string;
@@ -24,7 +25,7 @@ interface SchoolConfigData {
 const staticSchoolData: SchoolConfigData = {
   logo: null,
   schoolName: 'Cradles Learning Center',
-  address: '123 Education Lane, Knowledge City, India',
+  address: ' Knowledge City, India',
   contactEmail: 'contact@sunriseintschool.org',
   phoneNumber: '+91 98765 43210',
   currency: 'INR',
@@ -59,10 +60,19 @@ export default function SchoolProfile() {
 
   return (
     <div className="  flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl p-8 w-full max-w-2xl shadow-lg border border-gray-200">
-        <h1 className="text-2xl font-bold mb-6 text-center text-gray-900">
+      <div className="bg-white rounded-xl px-8 py-4 w-full max-w-2xl shadow-lg border border-gray-200">
+        {/* <h1 className="text-2xl font-bold mb-6 text-center text-gray-900">
           School Profile
-        </h1>
+        </h1> */}
+
+        <Image
+        src={"/images/newlogo.png"}
+        alt="Cradles Learning Center"
+        width={200}
+        height={100}
+        className="mx-auto "
+        
+        />
         <div className="space-y-6">
         
           <div className="grid grid-cols-2 gap-4">
@@ -111,21 +121,18 @@ export default function SchoolProfile() {
           </div>
 
           {/* Currency */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Currency
             </label>
             <div className="flex items-center gap-2">
               <DollarSign className="text-gray-400 w-5 h-5" />
-              {/* <span className="text-gray-900">
-                {currencyOptions.find((opt) => opt.value === staticSchoolData.currency)?.label ||
-                  staticSchoolData.currency}
-              </span> */}
+             
             </div>
-          </div>
+          </div> */}
 
           {/* Default Fee Structure */}
-          <div>
+          {/* <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Default Fee Structure
             </label>
@@ -142,7 +149,7 @@ export default function SchoolProfile() {
                   : 'None'}
               </span>
             </div>
-          </div>
+          </div> */}
 
           {/* Logo Upload */}
           <div>
