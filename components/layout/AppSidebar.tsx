@@ -40,11 +40,11 @@ type NavItem = {
     path: "/school",
   },
   {
-    name: "Role",
+    name: "Admin",
     icon: <UserPen />,
     subItems: [
-      { name: "Admin", path: "/role/admin", pro: false },
-      { name: "Cashier", path: "/role/cashier", pro: false },
+      // { name: "Admin", path: "/role/admin", pro: false },
+      { name: "Cashier", path: "/admin/cashier", pro: false },
     ],
   },
 
