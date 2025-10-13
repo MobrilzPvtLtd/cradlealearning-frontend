@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import ClassModal from './ClassModal';
 import { ToastContainer, toast } from 'react-toastify';
@@ -32,26 +32,44 @@ function getColor(index: number) {
 export default function ClassList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [classes, setClasses] = useState<Class[]>([]);
+  const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, pages: 1 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editClass, setEditClass] = useState<Class | null>(null);
 
   // Fetch classes
-  const fetchClasses = async () => {
+  const fetchClasses = useCallback(async (page = 1, search = '') => {
     try {
       setLoading(true);
-      const response = await api.get('/classes');
-      setClasses(response.data);
+      const params: any = { page, limit: itemsPerPage };
+      if (search) params.search = search;
+      const response = await api.get('/classes', { params });
+      // support both { data: [...] , meta: {...} } and plain array
+      const data = response.data.data || response.data || [];
+      const metaRes = response.data.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
+      setClasses(data);
+      setMeta(metaRes);
+      setCurrentPage(page);
     } catch (error: any) {
       toast.error('Failed to fetch classes');
     } finally {
       setLoading(false);
     }
-  };
+  }, [itemsPerPage]);
 
   useEffect(() => {
-    fetchClasses();
-  }, []);
+    fetchClasses(1, '');
+  }, [fetchClasses]);
+
+  // Debounce search input
+  useEffect(() => {
+    const id = setTimeout(() => {
+      fetchClasses(1, searchTerm);
+    }, 350);
+    return () => clearTimeout(id);
+  }, [searchTerm, fetchClasses]);
 
   // Add or Update class
   const handleSubmit = async (data: {
@@ -123,7 +141,7 @@ export default function ClassList() {
         />
       )}
     
-      <div className="bg-white rounded-lg shadow-sm">
+  <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -243,9 +261,61 @@ export default function ClassList() {
           ))}
         </div>
 
-        {filteredClasses.length === 0 && !loading && (
+        {classes.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No classes found.
+          </div>
+        )}
+        {/* Pagination */}
+        {meta.pages > 1 && (
+          <div className="px-4 py-3 bg-white border-t border-gray-200 sm:px-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{(meta.page - 1) * meta.limit + 1}</span> to{' '}
+                  <span className="font-medium">{Math.min(meta.page * meta.limit, meta.total)}</span> of{' '}
+                  <span className="font-medium">{meta.total}</span> results
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => fetchClasses(Math.max(1, meta.page - 1), searchTerm)}
+                  disabled={meta.page === 1}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages: number[] = [];
+                    const maxButtons = 3;
+                    let start = Math.max(1, meta.page - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > meta.pages) {
+                      end = meta.pages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => fetchClasses(p, searchTerm)}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+                <button
+                  onClick={() => fetchClasses(Math.min(meta.pages, meta.page + 1), searchTerm)}
+                  disabled={meta.page === meta.pages}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
 import { ToastContainer, toast } from "react-toastify";
@@ -102,14 +102,19 @@ export default function ParentList() {
     }
   };
  
-
   useEffect(() => {
-    setCurrentPage(1);
+    // initial load
+    fetchStudents(1, '');
+  }, []);
+
+  // Debounce search input and fetch page 1
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setCurrentPage(1);
+      fetchStudents(1, searchTerm);
+    }, 350);
+    return () => clearTimeout(id);
   }, [searchTerm]);
-
-  useEffect(() => {
-    fetchStudents(currentPage, searchTerm);
-  }, [currentPage, searchTerm]);
 
   const handleAddOrEdit = (student: Student) => {
     setCurrentStudent(student);
@@ -156,7 +161,9 @@ export default function ParentList() {
   };
 
   const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages) return;
     setCurrentPage(page);
+    fetchStudents(page, searchTerm);
   };
 
   // if (loading) {
@@ -358,6 +365,7 @@ export default function ParentList() {
                 results
               </span>
             </div>
+
             <div className="hidden md:flex flex-1 justify-between items-center">
               <span className="text-sm text-gray-700">
                 Showing{' '}
@@ -370,21 +378,43 @@ export default function ParentList() {
               </span>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => handlePageChange(currentPage - 1)}
+                  onClick={() => { if (currentPage > 1) fetchStudents(currentPage - 1, searchTerm); }}
                   disabled={currentPage === 1}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  Previous
                 </button>
-                <span className="px-3 py-2 text-sm font-medium text-gray-700">
-                  Page {currentPage} of {totalPages}
-                </span>
+
+                {/* Numbered pages - sliding window (max 3) */}
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages: number[] = [];
+                    const maxButtons = 3;
+                    let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > totalPages) {
+                      end = totalPages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => { if (p !== currentPage) fetchStudents(p, searchTerm); }}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+
                 <button
-                  onClick={() => handlePageChange(currentPage + 1)}
+                  onClick={() => { if (currentPage < totalPages) fetchStudents(currentPage + 1, searchTerm); }}
                   disabled={currentPage === totalPages}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  Next
                 </button>
               </div>
             </div>

@@ -419,6 +419,7 @@ export default function CashierList() {
                 of <span className="font-medium">{totalItems}</span> results
               </span>
             </div>
+
             <div className="hidden md:flex flex-1 justify-between items-center">
               <span className="text-sm text-gray-700">
                 Showing{" "}
@@ -436,21 +437,43 @@ export default function CashierList() {
               </span>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => handlePageChange(currentPage - 1)}
+                  onClick={() => { if (currentPage > 1) fetchData(currentPage - 1, searchTerm); }}
                   disabled={currentPage === 1}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  Previous
                 </button>
-                <span className="px-3 py-2 text-sm font-medium text-gray-700">
-                  Page {currentPage} of {totalPages}
-                </span>
+
+                {/* numbered pages - sliding window (max 3) */}
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages: number[] = [];
+                    const maxButtons = 3;
+                    let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > totalPages) {
+                      end = totalPages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => { if (p !== currentPage) fetchData(p, searchTerm); }}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+
                 <button
-                  onClick={() => handlePageChange(currentPage + 1)}
+                  onClick={() => { if (currentPage < totalPages) fetchData(currentPage + 1, searchTerm); }}
                   disabled={currentPage === totalPages}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  Next
                 </button>
               </div>
             </div>
