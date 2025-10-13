@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, Trash2, Edit, Plus } from 'lucide-react';
+import { Search, Trash2, Edit, Plus, ChevronDown } from 'lucide-react';
 import StudentModal from './AddModal';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -22,6 +22,13 @@ interface Student {
 interface Class {
   id: number;
   name: string;
+}
+
+interface Meta {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
 }
 
 function getInitials(name: string) {
@@ -51,17 +58,29 @@ export default function StudentList() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editStudent, setEditStudent] = useState<Student | null>(null);
+  const [selectedClass, setSelectedClass] = useState<number | ''>('');
+  const [selectedGender, setSelectedGender] = useState<'MALE' | 'FEMALE' | 'OTHER' | ''>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
 
   // Fetch students and classes
-  const fetchData = async () => {
+  const fetchData = async (page: number = 1, classId?: number | '', gender?: string, search?: string) => {
     try {
       setLoading(true);
+      const params: any = { page, limit: itemsPerPage };
+      if (classId) params.classId = classId;
+      if (gender) params.gender = gender;
+      if (search) params.search = search;
+
       const [studentsRes, classesRes] = await Promise.all([
-        api.get('/students'),
+        api.get('/students', { params }),
         api.get('/classes')
       ]);
-      setStudents(studentsRes.data.data || studentsRes.data || []);
-      setClasses(classesRes.data);
+      setStudents(studentsRes.data.data || []);
+      setMeta(studentsRes.data.meta || { total: 0, page: 1, limit: 10, pages: 1 });
+      setClasses(classesRes.data.data || classesRes.data || []);
+      setCurrentPage(page);
     } catch {
       toast.error('Failed to fetch data');
     } finally {
@@ -70,8 +89,13 @@ export default function StudentList() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(1, '', '', '');
   }, []);
+
+  // Fetch when filters change
+  useEffect(() => {
+    fetchData(1, selectedClass, selectedGender, searchTerm);
+  }, [selectedClass, selectedGender, searchTerm]);
 
   // Add or Update student
   const handleSubmit = async (data: {
@@ -102,7 +126,7 @@ export default function StudentList() {
         await api.post('/students', requestBody);
         toast.success("Student added successfully!");
       }
-      fetchData(); // Refresh list
+      fetchData(currentPage, selectedClass, selectedGender, searchTerm); // Refresh list
     } catch {
       toast.error("Failed to save student");
     }
@@ -116,17 +140,11 @@ export default function StudentList() {
     try {
       await api.delete(`/students/${id}`);
       toast.success("Student deleted successfully!");
-      fetchData(); // Refresh list
+      fetchData(currentPage, selectedClass, selectedGender, searchTerm); // Refresh list
     } catch {
       toast.error("Failed to delete student");
     }
   };
-
-  // Filter students
-  const filteredStudents = students.filter(s =>
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.class?.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   if (loading) {
     return (
@@ -180,6 +198,34 @@ export default function StudentList() {
                   className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
+              <div className="relative">
+                <select
+                  value={selectedClass}
+                  onChange={(e) => setSelectedClass(e.target.value ? Number(e.target.value) : '')}
+                  className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                >
+                  <option value="">All Classes</option>
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+              </div>
+              <div className="relative">
+                <select
+                  value={selectedGender}
+                  onChange={(e) => setSelectedGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER' | '')}
+                  className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                >
+                  <option value="">All Genders</option>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+              </div>
               <button
                 className="flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 rounded-lg bg-blue-500 transition-colors"
                 onClick={() => setShowModal(true)}
@@ -206,7 +252,7 @@ export default function StudentList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredStudents.map((student, index) => (
+              {students.map((student, index) => (
                 <tr key={student.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
@@ -251,7 +297,7 @@ export default function StudentList() {
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {filteredStudents.map((student, index) => (
+          {students.map((student, index) => (
             <div key={student.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
@@ -315,7 +361,64 @@ export default function StudentList() {
           ))}
         </div>
 
-        {filteredStudents.length === 0 && !loading && (
+        {/* Pagination */}
+        {meta.pages > 1 && (
+          <div className="px-4 py-3 bg-white border-t border-gray-200 sm:px-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{(meta.page - 1) * meta.limit + 1}</span> to{' '}
+                  <span className="font-medium">{Math.min(meta.page * meta.limit, meta.total)}</span> of{' '}
+                  <span className="font-medium">{meta.total}</span> results
+                </p>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => fetchData(Math.max(1, meta.page - 1), selectedClass, selectedGender, searchTerm)}
+                  disabled={meta.page === 1}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+
+                {/* Numbered pages - sliding window */}
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages = [] as number[];
+                    const maxButtons = 3;
+                    let start = Math.max(1, meta.page - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > meta.pages) {
+                      end = meta.pages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => fetchData(p, selectedClass, selectedGender, searchTerm)}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+
+                <button
+                  onClick={() => fetchData(Math.min(meta.pages, meta.page + 1), selectedClass, selectedGender, searchTerm)}
+                  disabled={meta.page === meta.pages}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {students.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No students found.
           </div>
