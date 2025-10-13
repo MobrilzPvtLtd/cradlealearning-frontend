@@ -1,27 +1,26 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, {  useState } from "react";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
-import Cookies from "universal-cookie";
 
-interface User {
-  name: string;
-  email: string;
-}
+import { useUser } from "@/context/UserContext";
+
+
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState<User>({ name: "", email: "" });
-  const cookies = new Cookies();
+  // const [user, setUser] = useState<User>({ name: "", email: "" , logourl:""});
+  const { user } = useUser();
+  
 
-  useEffect(() => {
-    const getUser = cookies.get("user");
+  // useEffect(() => {
+  //   const getUser = cookies.get("user");
 
-    if (getUser) {
-      setUser(getUser || "User");
-    }
-  }, []);
+  //   if (getUser) {
+  //     setUser(getUser || "User");
+  //   }
+  // }, []);
 
   function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
     e.stopPropagation();
@@ -41,8 +40,9 @@ export default function UserDropdown() {
           <Image
             width={44}
             height={44}
-            src="/images/avatardemo.png"
-            alt="User"
+            src={user?.logoUrl ? user.logoUrl : "/images/avatardemo.png"}
+            alt={user?.name || "User"}
+            className="object-cover"
           />
         </span>
 

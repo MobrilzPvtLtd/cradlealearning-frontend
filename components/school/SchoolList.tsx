@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Edit3, Save, Upload, Download } from "lucide-react";
+import { Edit3, Save, Upload,  } from "lucide-react";
 import api from "@/utils/axiosApi";
 
 interface SchoolConfigData {
@@ -29,9 +29,9 @@ export default function SchoolProfile() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [uploadingBrochure, setUploadingBrochure] = useState(false);
+  // const [uploadingBrochure, setUploadingBrochure] = useState(false);
   const logoFileInputRef = useRef<HTMLInputElement>(null);
-  const brochureFileInputRef = useRef<HTMLInputElement>(null);
+  // const brochureFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -80,7 +80,7 @@ export default function SchoolProfile() {
         logoUrl: formData.logo || null,
       });
       setIsEditing(false);
-    } catch (err: any) {
+    } catch (err: string | any) {
       setError(
         err.response?.data?.error ||
           (err instanceof Error ? err.message : "Failed to save changes")
@@ -128,7 +128,7 @@ export default function SchoolProfile() {
           brochureUrl: field === "brochure" ? newUrl : formData.brochure,
         });
       }
-    } catch (err: any) {
+    } catch (err: string | any) {
       setError(
         err.response?.data?.error ||
           (err instanceof Error ? err.message : `Failed to upload ${field}`)
@@ -151,18 +151,18 @@ export default function SchoolProfile() {
     }
   };
 
-  const handleBrochureFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Validate: PDF only, <10MB
-      if (file.type === "application/pdf" && file.size < 10 * 1024 * 1024) {
-        handleUpload(file, "brochure", setUploadingBrochure);
-      } else {
-        setError("Please select a valid PDF file (under 10MB)");
-        e.target.value = ""; // Reset input
-      }
-    }
-  };
+  // const handleBrochureFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const file = e.target.files?.[0];
+  //   if (file) {
+  //     // Validate: PDF only, <10MB
+  //     if (file.type === "application/pdf" && file.size < 10 * 1024 * 1024) {
+  //       handleUpload(file, "brochure", setUploadingBrochure);
+  //     } else {
+  //       setError("Please select a valid PDF file (under 10MB)");
+  //       e.target.value = ""; // Reset input
+  //     }
+  //   }
+  // };
 
   if (loading) {
     return (
@@ -191,7 +191,7 @@ export default function SchoolProfile() {
         <div className="flex flex-col items-center mb-8">
           <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md">
             {formData.logo && formData.logo.startsWith("http") ? (
-              <img
+              <Image
                 src={formData.logo}
                 alt="School Logo"
                 className="object-cover w-full h-full"
