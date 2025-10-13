@@ -123,19 +123,27 @@ export default function ParentList() {
         status: 'Active',
         userId: student.parent.id
       });
+      
     } else {
       setCurrentParent(null);
     }
-    setShowModal(true);
+
+    
+      setShowModal(true);
+   
+
   };
 
   const handleRemove = async (id: number) => {
-    if (!confirm('Are you sure you want to remove the parent assignment?')) return;
+  
     try {
       await api.put(`/students/${id}`, { parentId: null });
       toast.success("Parent removed successfully!");
-      setCurrentPage(1);
-      fetchStudents(1, searchTerm);
+      
+       
+        setCurrentPage(1);
+        fetchStudents(1, searchTerm);
+   
     } catch (error: any) {
       toast.error("Failed to remove parent");
     }
@@ -151,15 +159,17 @@ export default function ParentList() {
     setCurrentPage(page);
   };
 
-  if (loading) {
-    return (
-      <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
-        <div className="text-lg">Loading...</div>
-      </div>
-    );
-  }
+  // if (loading) {
+  //   return (
+  //     <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
+  //       <div className="text-lg">Loading...</div>
+  //     </div>
+  //   );
+  // }
 
   return (
+    <> 
+      
     <div className="w-full p-4 md:p-6 bg-gray-50">
       {showModal && currentStudent && (
         <AssignParentModal
@@ -167,12 +177,13 @@ export default function ParentList() {
           currentParent={currentParent}
           onClose={handleCloseModal}
           onSuccess={() => {
+          
             setCurrentPage(1);
             fetchStudents(1, searchTerm);
           }}
         />
       )}
-      <ToastContainer position="top-right" autoClose={3000} />
+    
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
@@ -381,5 +392,6 @@ export default function ParentList() {
         </div>
       </div>
     </div>
+    </>
   );
 }

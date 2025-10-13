@@ -1,13 +1,19 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Search, Trash2, Edit, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
-import { toast } from 'react-toastify';
-import CashierModal from './CashierModal';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import api from '@/utils/axiosApi';
-import { AxiosError } from 'axios';
+import { useState, useEffect } from "react";
+import {
+  Search,
+  Trash2,
+  Edit,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import CashierModal from "./CashierModal";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import api from "@/utils/axiosApi";
+import { AxiosError } from "axios";
 
 interface Cashier {
   id: string;
@@ -46,7 +52,11 @@ interface ApiError {
 }
 
 function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
 }
 
 function getColorFromName(name: string) {
@@ -55,16 +65,16 @@ function getColorFromName(name: string) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
   const colors = [
-    'bg-blue-100 text-blue-600',
-    'bg-pink-100 text-pink-600',
-    'bg-cyan-100 text-cyan-600',
-    'bg-orange-100 text-orange-600'
+    "bg-blue-100 text-blue-600",
+    "bg-pink-100 text-pink-600",
+    "bg-cyan-100 text-cyan-600",
+    "bg-orange-100 text-orange-600",
   ];
   return colors[Math.abs(hash) % colors.length];
 }
 
 export default function CashierList() {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [cashiers, setCashiers] = useState<Cashier[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [editCashier, setEditCashier] = useState<Cashier | null>(null);
@@ -74,12 +84,14 @@ export default function CashierList() {
   const [totalItems, setTotalItems] = useState(0);
   const limit = 10;
 
-  const fetchData = async (page: number, search: string = '') => {
+  const fetchData = async (page: number, search: string = "") => {
     try {
       setLoading(true);
       let url = `/users?role=CASHIER&page=${page}&limit=${limit}`;
       if (search.trim()) {
-        url = `/users/search?query=${encodeURIComponent(search)}&role=CASHIER&page=${page}&limit=${limit}`;
+        url = `/users/search?query=${encodeURIComponent(
+          search
+        )}&role=CASHIER&page=${page}&limit=${limit}`;
       }
       const response = await api.get<ApiResponse>(url);
       const users = response.data.data;
@@ -91,8 +103,8 @@ export default function CashierList() {
           initials: getInitials(u.name),
           color: getColorFromName(u.name),
         },
-        phone: u.contactNumber || '',
-        address: u.address || '',
+        phone: u.contactNumber || "",
+        address: u.address || "",
         role: u.role,
       }));
       setCashiers(mappedCashiers);
@@ -100,7 +112,9 @@ export default function CashierList() {
       setTotalItems(response.data.meta.total);
     } catch (error: unknown) {
       const axiosError = error as AxiosError<ApiError>;
-      toast.error(axiosError.response?.data?.error || 'Failed to fetch cashiers');
+      toast.error(
+        axiosError.response?.data?.error || "Failed to fetch cashiers"
+      );
     } finally {
       setLoading(false);
     }
@@ -132,40 +146,47 @@ export default function CashierList() {
           contactNumber: data.phone,
           address: data.address || null,
         });
-        toast.success('Cashier data updated');
+
+        toast.success("Cashier Updated Successfully");
       } else {
         // Add
-        await api.post('/users', {
+        await api.post("/users", {
           name: data.name,
           email: data.email,
           password: data.password!,
-          role: 'CASHIER',
+          role: "CASHIER",
           contactNumber: data.phone,
           address: data.address || null,
         });
-        toast.success('Cashier data added');
+
+        toast.success("Cashier Added Successfully");
       }
-      setEditCashier(null);
-      setShowModal(false);
-      setCurrentPage(1);
-      fetchData(1, searchTerm);
+      setTimeout(() => {
+        setEditCashier(null);
+        setShowModal(false);
+        setCurrentPage(1);
+        fetchData(1, searchTerm);
+      }, 1000); // 500ms is usually enough
     } catch (error: unknown) {
       const axiosError = error as AxiosError<ApiError>;
-      toast.error(axiosError.response?.data?.error || 'Failed to save cashier');
+      toast.error(axiosError.response?.data?.error || "Failed to save cashier");
     }
   };
 
   // Delete cashier
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this cashier?')) return;
     try {
       await api.delete(`/users/${id}`);
-      toast.success('Cashier data deleted');
-      setCurrentPage(1);
-      fetchData(1, searchTerm);
+      toast.success("Delete Successful");
+      setTimeout(() => {
+        setCurrentPage(1);
+        fetchData(1, searchTerm);
+      }, 1000); // 500ms is usually enough
     } catch (error: unknown) {
       const axiosError = error as AxiosError<ApiError>;
-      toast.error(axiosError.response?.data?.error || 'Failed to delete cashier');
+      toast.error(
+        axiosError.response?.data?.error || "Failed to delete cashier"
+      );
     }
   };
 
@@ -173,13 +194,14 @@ export default function CashierList() {
     setCurrentPage(page);
   };
 
-  if (loading) {
-    return <div className="w-full p-4 md:p-6 bg-gray-50">Loading...</div>;
-  }
+  // if (loading) {
+  //   return <div className="w-full p-4 md:p-6 bg-gray-50">Loading...</div>;
+  // }
 
   return (
+    <> 
+   
     <div className="w-full p-4 md:p-6 bg-gray-50">
-      <ToastContainer position="top-right" autoClose={3000} />
       {(showModal || editCashier) && (
         <CashierModal
           onClose={() => {
@@ -204,7 +226,9 @@ export default function CashierList() {
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">Cashiers</h1>
+            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
+              Cashiers
+            </h1>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -232,28 +256,53 @@ export default function CashierList() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Name</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Email</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Phone</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Address</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Role</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Name
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Email
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Phone
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Address
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Role
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
               {cashiers.map((cashier) => (
-                <tr key={cashier.id} className="hover:bg-gray-50 transition-colors">
+                <tr
+                  key={cashier.id}
+                  className="hover:bg-gray-50 transition-colors"
+                >
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full ${cashier.user.color} flex items-center justify-center font-medium text-sm`}>
+                      <div
+                        className={`w-10 h-10 rounded-full ${cashier.user.color} flex items-center justify-center font-medium text-sm`}
+                      >
                         {cashier.user.initials}
                       </div>
-                      <div className="text-sm font-medium text-gray-900">{cashier.user.name}</div>
+                      <div className="text-sm font-medium text-gray-900">
+                        {cashier.user.name}
+                      </div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.user.email}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.phone}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{cashier.address}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">
+                    {cashier.user.email}
+                  </td>
+                  <td className="px-4 py-4 text-sm text-gray-900">
+                    {cashier.phone}
+                  </td>
+                  <td className="px-4 py-4 text-sm text-gray-900">
+                    {cashier.address}
+                  </td>
                   <td className="px-4 py-4">
                     <span className="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                       {cashier.role}
@@ -273,7 +322,10 @@ export default function CashierList() {
               ))}
               {cashiers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-gray-500"
+                  >
                     No cashiers found.
                   </td>
                 </tr>
@@ -285,29 +337,44 @@ export default function CashierList() {
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
           {cashiers.map((cashier) => (
-            <div key={cashier.id} className="p-4 hover:bg-gray-50 transition-colors">
+            <div
+              key={cashier.id}
+              className="p-4 hover:bg-gray-50 transition-colors"
+            >
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-full ${cashier.user.color} flex items-center justify-center font-medium text-sm flex-shrink-0`}>
+                    <div
+                      className={`w-10 h-10 rounded-full ${cashier.user.color} flex items-center justify-center font-medium text-sm flex-shrink-0`}
+                    >
                       {cashier.user.initials}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-gray-900 truncate">{cashier.user.name}</div>
-                      <div className="text-sm text-gray-500 truncate">{cashier.user.email}</div>
+                      <div className="text-sm font-medium text-gray-900 truncate">
+                        {cashier.user.name}
+                      </div>
+                      <div className="text-sm text-gray-500 truncate">
+                        {cashier.user.email}
+                      </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
                       <span className="text-gray-500">Phone</span>
-                      <span className="ml-1 text-gray-900 block truncate">{cashier.phone}</span>
+                      <span className="ml-1 text-gray-900 block truncate">
+                        {cashier.phone}
+                      </span>
                     </div>
                     <div>
                       <span className="text-gray-500">Role</span>
-                      <span className="ml-1 text-gray-900 block">{cashier.role}</span>
+                      <span className="ml-1 text-gray-900 block">
+                        {cashier.role}
+                      </span>
                     </div>
                   </div>
-                  <div className="text-sm text-gray-600 mb-3 truncate">{cashier.address}</div>
+                  <div className="text-sm text-gray-600 mb-3 truncate">
+                    {cashier.address}
+                  </div>
                   <div className="flex items-center justify-end mb-3">
                     <button
                       className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -338,24 +405,34 @@ export default function CashierList() {
           <div className="flex items-center justify-between">
             <div className="flex flex-1 md:hidden">
               <span className="text-sm text-gray-700">
-                Showing{' '}
-                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
-                to{' '}
-                <span className="font-medium">{Math.min((currentPage - 1) * limit + cashiers.length, totalItems)}</span>{' '}
-                of{' '}
-                <span className="font-medium">{totalItems}</span>{' '}
-                results
+                Showing{" "}
+                <span className="font-medium">
+                  {(currentPage - 1) * limit + 1}
+                </span>{" "}
+                to{" "}
+                <span className="font-medium">
+                  {Math.min(
+                    (currentPage - 1) * limit + cashiers.length,
+                    totalItems
+                  )}
+                </span>{" "}
+                of <span className="font-medium">{totalItems}</span> results
               </span>
             </div>
             <div className="hidden md:flex flex-1 justify-between items-center">
               <span className="text-sm text-gray-700">
-                Showing{' '}
-                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
-                to{' '}
-                <span className="font-medium">{Math.min((currentPage - 1) * limit + cashiers.length, totalItems)}</span>{' '}
-                of{' '}
-                <span className="font-medium">{totalItems}</span>{' '}
-                results
+                Showing{" "}
+                <span className="font-medium">
+                  {(currentPage - 1) * limit + 1}
+                </span>{" "}
+                to{" "}
+                <span className="font-medium">
+                  {Math.min(
+                    (currentPage - 1) * limit + cashiers.length,
+                    totalItems
+                  )}
+                </span>{" "}
+                of <span className="font-medium">{totalItems}</span> results
               </span>
               <div className="flex items-center space-x-2">
                 <button
@@ -381,5 +458,6 @@ export default function CashierList() {
         </div>
       </div>
     </div>
+    </>
   );
 }

@@ -195,6 +195,8 @@ export default function SchoolProfile() {
                 src={formData.logo}
                 alt="School Logo"
                 className="object-cover w-full h-full"
+                width={50}
+                height={50}
               />
             ) : (
               <Image

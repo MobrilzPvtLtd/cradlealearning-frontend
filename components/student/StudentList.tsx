@@ -163,7 +163,7 @@ export default function StudentList() {
           classes={classes}
         />
       )}
-      <ToastContainer position="top-right" autoClose={3000} />
+      
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">

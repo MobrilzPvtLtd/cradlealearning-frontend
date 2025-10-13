@@ -79,7 +79,7 @@ export default function ClassList() {
 
   // Delete class
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this class?')) return;
+    // if (!confirm('Are you sure you want to delete this class?')) return;
     try {
       await api.delete(`/classes/${id}`);
       toast.success("Class deleted successfully!");
@@ -94,13 +94,13 @@ export default function ClassList() {
     c.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (loading) {
-    return (
-      <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
-        <div className="text-lg">Loading...</div>
-      </div>
-    );
-  }
+  // if (loading) {
+  //   return (
+  //     <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
+  //       <div className="text-lg">Loading...</div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
@@ -122,7 +122,7 @@ export default function ClassList() {
           }
         />
       )}
-      <ToastContainer position="top-right" autoClose={3000} />
+    
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">

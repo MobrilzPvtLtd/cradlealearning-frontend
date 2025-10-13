@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { SidebarProvider } from "@/context/SidebarContext";
 
 import { UserProvider } from "@/context/UserContext";
+import { ToastContainer } from "react-toastify";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,6 +33,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+           <ToastContainer position="top-right" autoClose={3000} />
         <UserProvider>
         <ThemeProvider>
           <SidebarProvider>{children}</SidebarProvider>
