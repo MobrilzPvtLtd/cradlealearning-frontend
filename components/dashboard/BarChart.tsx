@@ -99,6 +99,7 @@ export default function BarChart() {
     <>  
   
     <div className="max-w-full overflow-x-auto custom-scrollbar mt-8 bg-white py-4">
+      <h2 className="text-xl font-semibold ps-4">Students</h2>
       <div id="chartOne" className="min-w-[1000px]">
         <ReactApexChart
           options={options}
