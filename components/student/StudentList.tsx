@@ -6,6 +6,7 @@ import StudentModal from './AddModal';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import api from '@/utils/axiosApi';
+import Loader from '../common/Loader';
 
 interface Student {
   id: number;
@@ -64,6 +65,7 @@ export default function StudentList() {
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loader , setLoader] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editStudent, setEditStudent] = useState<Student | null>(null);
   const [selectedClass, setSelectedClass] = useState<number | ''>('');
@@ -85,6 +87,7 @@ export default function StudentList() {
         api.get('/students', { params }),
         api.get('/classes')
       ]);
+   
       setStudents(studentsRes.data.data || []);
       setMeta(studentsRes.data.meta || { total: 0, page: 1, limit: 10, pages: 1 });
       setClasses(classesRes.data.data || classesRes.data || []);
@@ -157,7 +160,9 @@ export default function StudentList() {
   if (loading) {
     return (
       <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
-        <div className="text-lg">Loading...</div>
+        <div className="text-lg">
+          Loading.....
+        </div>
       </div>
     );
   }
@@ -259,7 +264,8 @@ export default function StudentList() {
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+         
+              <tbody className="divide-y divide-gray-200">
               {students.map((student, index) => (
                 <tr key={student.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
@@ -300,6 +306,8 @@ export default function StudentList() {
                 </tr>
               ))}
             </tbody>
+         
+            
           </table>
         </div>
 
