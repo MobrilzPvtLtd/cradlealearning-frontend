@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { Edit3, Save, Upload,  } from "lucide-react";
+import { Edit3, Save, Upload } from "lucide-react";
 import api from "@/utils/axiosApi";
 
 interface SchoolConfigData {
@@ -80,11 +80,11 @@ export default function SchoolProfile() {
         logoUrl: formData.logo || null,
       });
       setIsEditing(false);
-    } catch (err: string | any) {
-      setError(
-        err.response?.data?.error ||
-          (err instanceof Error ? err.message : "Failed to save changes")
-      );
+    } catch (err: unknown) {
+      const errMsg = err && typeof err === 'object' && 'response' in err 
+        ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
+        : (err instanceof Error ? err.message : "Failed to save changes");
+      setError(errMsg || null); // ✅ Fix: Fallback to null if undefined
     } finally {
       setSaving(false);
     }
@@ -128,11 +128,11 @@ export default function SchoolProfile() {
           brochureUrl: field === "brochure" ? newUrl : formData.brochure,
         });
       }
-    } catch (err: string | any) {
-      setError(
-        err.response?.data?.error ||
-          (err instanceof Error ? err.message : `Failed to upload ${field}`)
-      );
+    } catch (err: unknown) {
+      const errMsg = err && typeof err === 'object' && 'response' in err 
+        ? (err as { response?: { data?: { error?: string } } }).response?.data?.error
+        : (err instanceof Error ? err.message : `Failed to upload ${field}`);
+      setError(errMsg || null); // ✅ Fix: Fallback to null if undefined
     } finally {
       setUploading(false);
     }
@@ -189,14 +189,14 @@ export default function SchoolProfile() {
       <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 w-full max-w-2xl">
         {/* Logo Section */}
         <div className="flex flex-col items-center mb-8">
-          <div className=" w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md">
             {formData.logo && formData.logo.startsWith("http") ? (
               <Image
-                src={formData.logo }
+                src={formData.logo}
                 alt="School Logo"
                 className="object-cover w-full h-full"
-                width={50}
-                height={50}
+                width={112}  // ✅ Consistent sizing with container (w-28 = 112px)
+                height={112}
               />
             ) : (
               <Image
@@ -204,7 +204,7 @@ export default function SchoolProfile() {
                 alt="School Logo"
                 width={112}
                 height={112}
-                className="object-cover"
+                className="object-cover w-full h-full"  // ✅ Added for consistency
               />
             )}
           </div>

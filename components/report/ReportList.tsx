@@ -90,7 +90,7 @@ export default function ReportList() {
         doc.text('Student Payment Report', 14, 16);
 
         const tableColumn = ['Student Name', 'Class', 'Dues', 'Payment Status'];
-        const tableRows: any[] = [];
+        const tableRows: string[][] = [];
 
         filteredReports.forEach((report) => {
             tableRows.push([

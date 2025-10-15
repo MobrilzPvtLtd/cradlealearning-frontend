@@ -52,6 +52,13 @@ interface Meta {
   pages: number;
 }
 
+interface InvoiceParams {
+  page: number;
+  limit: number;
+  category?: string;
+  status?: string;
+}
+
 export default function Invoices() {
   const [searchTerm, setSearchTerm] = useState("");
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -72,7 +79,7 @@ export default function Invoices() {
     setLoading(true);
     setError(null);
     try {
-      const params: any = { page, limit: itemsPerPage };
+      const params: InvoiceParams = { page, limit: itemsPerPage };
       if (search) params.category = search; // Adjust based on backend; assuming search on category or student name
       if (status) params.status = status;
       const response = await api.get('/invoices', { params });
@@ -81,7 +88,7 @@ export default function Invoices() {
       setInvoices(data);
       setMeta(metaRes);
       setCurrentPage(page);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError("Failed to load invoices. Please try again.");
       console.error(err);
     } finally {

@@ -29,11 +29,19 @@ const ForgotPassword: React.FC = () => {
     if (validateForm() && !loading) {
       setLoading(true);
       try {
-        const response = await api.post('/auth/password-reset/request', { email });
+        await api.post('/auth/password-reset/request', { email });
         setSuccess(true);
         setEmail(""); // Clear the email field
-      } catch (error: any) {
-        if (error.response?.status === 404) {
+      } catch (error: unknown) {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'response' in error &&
+          error.response &&
+          typeof error.response === 'object' &&
+          'status' in error.response &&
+          (error.response as { status?: number }).status === 404
+        ) {
           setErrors({ general: 'User not found. Please check your email.' });
         } else {
           setErrors({ general: 'Failed to send reset email. Please try again.' });

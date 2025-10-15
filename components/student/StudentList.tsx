@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, Edit, Plus, ChevronDown } from 'lucide-react';
 import StudentModal from './AddModal';
 import { toast } from 'react-toastify';
@@ -29,6 +29,14 @@ interface Meta {
   page: number;
   limit: number;
   pages: number;
+}
+
+interface StudentParams {
+  page: number;
+  limit: number;
+  classId?: number | '';
+  gender?: string;
+  search?: string;
 }
 
 function getInitials(name: string) {
@@ -65,10 +73,10 @@ export default function StudentList() {
   const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
 
   // Fetch students and classes
-  const fetchData = async (page: number = 1, classId?: number | '', gender?: string, search?: string) => {
+  const fetchData = useCallback(async (page: number = 1, classId?: number | '', gender?: string, search?: string) => {
     try {
       setLoading(true);
-      const params: any = { page, limit: itemsPerPage };
+      const params: StudentParams = { page, limit: itemsPerPage };
       if (classId) params.classId = classId;
       if (gender) params.gender = gender;
       if (search) params.search = search;
@@ -86,16 +94,16 @@ export default function StudentList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [itemsPerPage]);
 
   useEffect(() => {
     fetchData(1, '', '', '');
-  }, []);
+  }, [fetchData]);
 
   // Fetch when filters change
   useEffect(() => {
     fetchData(1, selectedClass, selectedGender, searchTerm);
-  }, [selectedClass, selectedGender, searchTerm]);
+  }, [selectedClass, selectedGender, searchTerm, fetchData]);
 
   // Add or Update student
   const handleSubmit = async (data: {

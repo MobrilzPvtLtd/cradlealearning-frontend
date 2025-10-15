@@ -39,7 +39,7 @@ interface Parent {
 }
 
 interface ApiResponse {
-  data: any[];
+  data: Student[];
   meta: {
     total: number;
     page: number;
@@ -85,8 +85,11 @@ export default function ParentList() {
       setStudents(response.data.data);
       setTotalPages(response.data.meta.pages);
       setTotalItems(response.data.meta.total);
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || 'Failed to fetch students');
+    } catch (error: unknown) {
+      const errMsg = error && typeof error === 'object' && 'response' in error 
+        ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
+        : 'Failed to fetch students';
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
@@ -139,7 +142,7 @@ export default function ParentList() {
         setCurrentPage(1);
         fetchStudents(1, searchTerm);
    
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error("Failed to remove parent");
     }
   };
@@ -148,12 +151,6 @@ export default function ParentList() {
     setShowModal(false);
     setCurrentStudent(null);
     setCurrentParent(null);
-  };
-
-  const handlePageChange = (page: number) => {
-    if (page < 1 || page > totalPages) return;
-    setCurrentPage(page);
-    fetchStudents(page, searchTerm);
   };
 
   // if (loading) {
