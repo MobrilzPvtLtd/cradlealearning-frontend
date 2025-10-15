@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Search, Plus, Edit, Trash2, Loader2 } from "lucide-react";
+import React, { useState, useEffect, useCallback } from "react";
+import { Search, Plus, Edit, Trash2, Loader2, ChevronDown } from "lucide-react";
 import FeePlanModal from "./FeePlanModal";
 import api from "@/utils/axiosApi";
 
@@ -37,37 +37,59 @@ interface FeePlan {
   assignments?: Assignment[];
 }
 
+interface Meta {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
 export default function FeePlansBilling() {
   const [searchTerm, setSearchTerm] = useState("");
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
+  const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showFeePlanModal, setShowFeePlanModal] = useState(false);
   const [editFeePlan, setEditFeePlan] = useState<FeePlan | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<"ACTIVE" | "INACTIVE" | "">("");
 
-  // Fetch data on mount
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  // Fetch fee plans
+  const fetchFeePlans = useCallback(async (page = 1, search = '', status = '') => {
     setLoading(true);
     setError(null);
     try {
-      const feePlansRes = await api.get(`/fee-plans?page=1&limit=100`);
-      setFeePlans(feePlansRes.data?.data || feePlansRes.data || []);
-    } catch (err) {
+      const params: any = { page, limit: itemsPerPage };
+      if (search) params.search = search;
+      if (status) params.status = status;
+      const response = await api.get('/fee-plans', { params });
+      // support both { data: [...] , meta: {...} } and plain array
+      const data = response.data.data || response.data || [];
+      const metaRes = response.data.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
+      setFeePlans(data);
+      setMeta(metaRes);
+      setCurrentPage(page);
+    } catch (err: any) {
       setError("Failed to load data. Please try again.");
       console.error(err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [itemsPerPage]);
 
-  // Refresh data after mutations
-  const refreshData = () => {
-    fetchData();
-  };
+  // Debounce search input
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(searchTerm), 350);
+    return () => clearTimeout(id);
+  }, [searchTerm]);
+
+  // Fetch fee plans when debounced search or status changes
+  useEffect(() => {
+    fetchFeePlans(1, debouncedSearch, selectedStatus);
+  }, [debouncedSearch, selectedStatus, fetchFeePlans]);
 
   // Handle fee plan submission
   const handleFeePlanSubmit = async (data: {
@@ -109,7 +131,8 @@ export default function FeePlansBilling() {
       }
 
       setFeePlans(updatedPlans);
-      refreshData();
+      // Refresh with current page and search
+      fetchFeePlans(currentPage, debouncedSearch, selectedStatus);
       return true;
     } catch (err) {
       setError("Failed to save fee plan. Please try again.");
@@ -123,8 +146,8 @@ export default function FeePlansBilling() {
     if (!confirm("Are you sure you want to delete this fee plan?")) return;
     try {
       await api.delete(`/fee-plans/${id}`);
-      setFeePlans((plans) => plans.filter((p) => p.id !== id));
-      refreshData();
+      // Refresh with current page and search
+      fetchFeePlans(currentPage, debouncedSearch, selectedStatus);
     } catch (err) {
       setError("Failed to delete fee plan. Please try again.");
       console.error(err);
@@ -144,23 +167,8 @@ export default function FeePlansBilling() {
     setShowFeePlanModal(true);
   };
 
-  // Filter fee plans
-  const filteredFeePlans = (feePlans || []).filter(
-    (p) =>
-      (p.name || "")
-        .toString()
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      (p.category || "")
-        .toString()
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      String(p.amount || "").includes(searchTerm) ||
-      (p.frequency || "")
-        .toString()
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
-  );
+  // Filter fee plans (client-side on current page)
+  const filteredFeePlans = feePlans;
 
   if (loading) {
     return (
@@ -174,7 +182,7 @@ export default function FeePlansBilling() {
     return (
       <div className="w-full p-4 md:p-6 bg-gray-50 flex items-center justify-center text-red-600">
         {error}{" "}
-        <button onClick={refreshData} className="ml-2 underline">
+        <button onClick={() => fetchFeePlans(currentPage, debouncedSearch, selectedStatus)} className="ml-2 underline">
           Retry
         </button>
       </div>
@@ -212,6 +220,18 @@ export default function FeePlansBilling() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full sm:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
+              </div>
+              <div className="relative flex-1 sm:flex-initial">
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value as "ACTIVE" | "INACTIVE" | "")}
+                  className="w-full sm:w-48 pl-4 pr-8 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none bg-white"
+                >
+                  <option value="">All Status</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
               </div>
               <button
                 className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition-colors"
@@ -387,6 +407,59 @@ export default function FeePlansBilling() {
             </div>
           )}
         </div>
+
+        {/* Pagination */}
+        {meta.pages > 1 && (
+          <div className="px-4 py-3 bg-white border-t border-gray-200 sm:px-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{(meta.page - 1) * meta.limit + 1}</span> to{' '}
+                  <span className="font-medium">{Math.min(meta.page * meta.limit, meta.total)}</span> of{' '}
+                  <span className="font-medium">{meta.total}</span> results
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => fetchFeePlans(Math.max(1, meta.page - 1), debouncedSearch, selectedStatus)}
+                  disabled={meta.page === 1}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages: number[] = [];
+                    const maxButtons = 3;
+                    let start = Math.max(1, meta.page - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > meta.pages) {
+                      end = meta.pages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => fetchFeePlans(p, debouncedSearch, selectedStatus)}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+                <button
+                  onClick={() => fetchFeePlans(Math.min(meta.pages, meta.page + 1), debouncedSearch, selectedStatus)}
+                  disabled={meta.page === meta.pages}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

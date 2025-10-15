@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import ClassModal from './ClassModal';
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css'; 
 import api from '@/utils/axiosApi';
 
@@ -38,6 +38,7 @@ export default function ClassList() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editClass, setEditClass] = useState<Class | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   // Fetch classes
   const fetchClasses = useCallback(async (page = 1, search = '') => {
@@ -59,17 +60,16 @@ export default function ClassList() {
     }
   }, [itemsPerPage]);
 
-  useEffect(() => {
-    fetchClasses(1, '');
-  }, [fetchClasses]);
-
   // Debounce search input
   useEffect(() => {
-    const id = setTimeout(() => {
-      fetchClasses(1, searchTerm);
-    }, 350);
+    const id = setTimeout(() => setDebouncedSearch(searchTerm), 350);
     return () => clearTimeout(id);
-  }, [searchTerm, fetchClasses]);
+  }, [searchTerm]);
+
+  // Fetch classes when debounced search changes
+  useEffect(() => {
+    fetchClasses(1, debouncedSearch);
+  }, [debouncedSearch, fetchClasses]);
 
   // Add or Update class
   const handleSubmit = async (data: {

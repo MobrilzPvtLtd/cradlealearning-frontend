@@ -21,16 +21,7 @@ interface Payment {
 }
 
  
-
-function getColor(index: number) {
-  const colors = [
-    'bg-blue-100 text-blue-600',
-    'bg-pink-100 text-pink-600',
-    'bg-cyan-100 text-cyan-600',
-    'bg-orange-100 text-orange-600'
-  ];
-  return colors[index % colors.length];
-}
+ 
 
 export default function PaymentList() {
   const [searchTerm, setSearchTerm] = useState('');

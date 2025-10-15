@@ -53,7 +53,7 @@ const LoginPage: React.FC = () => {
         } else {
           cookies.set("authToken", accessToken, {
             path: "/",
-            maxAge: 15 * 60, // 15 minutes
+            maxAge: 24 * 60 * 60, // 24 hours
             sameSite: "strict",
           });
           cookies.set("refreshToken", refreshToken, {

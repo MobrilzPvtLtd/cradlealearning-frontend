@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Trash2, Edit, Plus, ChevronDown } from 'lucide-react';
 import StudentModal from './AddModal';
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import api from '@/utils/axiosApi';
 

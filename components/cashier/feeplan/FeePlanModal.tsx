@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Search, Loader2, Users, Calendar } from "lucide-react";
+import { Search, Loader2, Calendar } from "lucide-react";
 import api from "@/utils/axiosApi";
 
 interface Student {
@@ -56,10 +56,8 @@ interface Props {
 }
 
 const categoryOptions = ["Tuition", "Activity", "Transport", "Other"] as const;
-const frequencyOptions = ["WEEKLY", "MONTHLY"] as const;
-const paymentPreferenceOptions = ["WEEKLY", "MONTHLY"] as const;
-const statusOptions = ["ACTIVE", "INACTIVE"] as const;
-type Category = (typeof categoryOptions)[number];
+const frequencyOptions = ["WEEKLY", "MONTHLY"] as const; 
+const statusOptions = ["ACTIVE", "INACTIVE"] as const; 
 
 export default function FeePlanModal({
   onClose,

@@ -1,6 +1,5 @@
-import { ArrowDownIcon, ArrowUpIcon, BookOpenText, GroupIcon, User, UserRoundPen, Users, UserStar } from 'lucide-react'
+import { BookOpenText, UserRoundPen, Users, UserStar } from 'lucide-react'
 import React from 'react'
-import Badge from '../ui/badge/Badge'
 
 function CardDetails() {
   return (

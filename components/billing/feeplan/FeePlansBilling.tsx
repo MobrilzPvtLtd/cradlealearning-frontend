@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState} from 'react';
 import { Search, Plus, Edit, Trash2, FileText } from 'lucide-react';
 import FeePlanModal from './FeePlanModal';
 import AssignmentModal from './AssignmentModal';

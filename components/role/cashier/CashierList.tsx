@@ -5,12 +5,10 @@ import {
   Search,
   Trash2,
   Edit,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
+  Plus
 } from "lucide-react";
 import CashierModal from "./CashierModal";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import api from "@/utils/axiosApi";
 import { AxiosError } from "axios";
@@ -188,10 +186,6 @@ export default function CashierList() {
         axiosError.response?.data?.error || "Failed to delete cashier"
       );
     }
-  };
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
   };
 
   // if (loading) {

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, Edit, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Trash2, Edit } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
 import api from '@/utils/axiosApi';
 
@@ -60,16 +60,6 @@ function getColor(index: number) {
     'bg-orange-100 text-orange-600'
   ];
   return colors[index % colors.length];
-}
-
-function getStatusColor(status: string) {
-  return status === 'Active' 
-    ? 'bg-green-100 text-green-700' 
-    : 'bg-red-100 text-red-700';
-}
-
-function mapStatus(status: 'ACTIVE' | 'INACTIVE'): string {
-  return status === 'ACTIVE' ? 'Active' : 'Inactive';
 }
 
 export default function ParentList() {

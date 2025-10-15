@@ -111,7 +111,7 @@ api.interceptors.response.use(
           const { accessToken, user } = refreshResponse.data;
           cookies.set('authToken', accessToken, {
             path: '/',
-            maxAge: 15 * 60, // 15 minutes for access token
+            maxAge: 24 * 60 * 60, // 24 hours for access token
             sameSite: 'strict',
           });
           cookies.set('refreshToken', refreshToken, {
