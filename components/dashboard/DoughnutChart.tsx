@@ -73,7 +73,7 @@ const DoughnutChart: React.FC<DoughnutChartProps> = ({
 
   return (
     <div className="w-full max-w-md mx-auto p-4">
-      <div className="relative h-80">
+      <div className=" h-80">
         <canvas ref={chartRef} />
       </div>
     </div>
