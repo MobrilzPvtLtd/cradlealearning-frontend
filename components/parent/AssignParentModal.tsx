@@ -15,6 +15,14 @@ interface Parent {
   userId: number;
 }
 
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  contactNumber?: string;
+  address?: string;
+}
+
 interface Props {
   studentId: number; 
   currentParent?: Parent | null;
@@ -81,8 +89,8 @@ export default function AssignParentModal({
     }
     try {
       const response = await api.get(`/users/search?query=${encodeURIComponent(trimmedSearchTerm)}&role=PARENT`);
-      const users = response.data.data;
-      const parentUsers = users.map((u: any) => ({
+      const users: User[] = response.data.data || [];
+      const parentUsers = users.map((u) => ({
         id: u.id,
         name: u.name,
         email: u.email,
@@ -92,7 +100,7 @@ export default function AssignParentModal({
         userId: u.id,
       }));
       setSearchedParents(parentUsers);
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error("Failed to search parents");
       setSearchedParents([]);
     }
@@ -104,7 +112,7 @@ export default function AssignParentModal({
       toast.success("Parent assigned successfully!");
       onSuccess();
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast.error("Failed to assign parent");
     }
   };
@@ -142,8 +150,11 @@ export default function AssignParentModal({
       });
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to create parent");
+    } catch (error: unknown) {
+      const errMsg = error && typeof error === 'object' && 'response' in error 
+        ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
+        : "Failed to create parent";
+      toast.error(errMsg);
     }
   };
 
@@ -169,8 +180,11 @@ export default function AssignParentModal({
       toast.success("Parent updated successfully!");
       onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to update parent");
+    } catch (error: unknown) {
+      const errMsg = error && typeof error === 'object' && 'response' in error 
+        ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
+        : "Failed to update parent";
+      toast.error(errMsg);
     }
   };
 

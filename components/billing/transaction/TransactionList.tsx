@@ -41,6 +41,13 @@ interface Meta {
   pages: number;
 }
 
+interface PaymentParams {
+  page: number;
+  limit: number;
+  recipient?: string;
+  status?: string;
+}
+
 export default function TransactionList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -59,7 +66,7 @@ export default function TransactionList() {
     setLoading(true);
     setError(null);
     try {
-      const params: any = { page, limit: itemsPerPage };
+      const params: PaymentParams = { page, limit: itemsPerPage };
       if (search) params.recipient = search; // Assuming server-side search on parent name
       if (status && status !== "ALL") params.status = status;
       const response = await api.get('/payments', { params });
@@ -68,7 +75,7 @@ export default function TransactionList() {
       setPayments(data);
       setMeta(metaRes);
       setCurrentPage(page);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError("Failed to load transactions. Please try again.");
       console.error(err);
     } finally {
@@ -100,7 +107,7 @@ export default function TransactionList() {
       setPayments((prev) =>
         prev.map((pay) => (pay.id === id ? { ...pay, ...returned } : pay))
       );
-    } catch (err) {
+    } catch (err: unknown) {
       setError(`Failed to update transaction status. Please try again.`);
       console.error(err);
     }
@@ -113,7 +120,7 @@ export default function TransactionList() {
       await api.delete(`/payments/${id}`);
       // Refresh with current page and search
       fetchPayments(currentPage, debouncedSearch, activeTab);
-    } catch (err) {
+    } catch (err: unknown) {
       setError("Failed to delete transaction. Please try again.");
       console.error(err);
     }

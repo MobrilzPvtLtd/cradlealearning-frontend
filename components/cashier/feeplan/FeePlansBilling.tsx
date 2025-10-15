@@ -44,6 +44,15 @@ interface Meta {
   pages: number;
 }
 
+interface FeePlanParams {
+  page: number;
+  limit: number;
+  search?: string;
+  status?: string;
+}
+
+type Payload = Partial<FeePlan> & { studentIds: number[] };
+
 export default function FeePlansBilling() {
   const [searchTerm, setSearchTerm] = useState("");
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
@@ -62,7 +71,7 @@ export default function FeePlansBilling() {
     setLoading(true);
     setError(null);
     try {
-      const params: any = { page, limit: itemsPerPage };
+      const params: FeePlanParams = { page, limit: itemsPerPage };
       if (search) params.search = search;
       if (status) params.status = status;
       const response = await api.get('/fee-plans', { params });
@@ -72,7 +81,7 @@ export default function FeePlansBilling() {
       setFeePlans(data);
       setMeta(metaRes);
       setCurrentPage(page);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError("Failed to load data. Please try again.");
       console.error(err);
     } finally {
@@ -100,10 +109,10 @@ export default function FeePlansBilling() {
       console.log("Submitting fee plan:", data);
       let updatedPlans = [...feePlans];
 
-      const payload = {
+      const payload: Payload = {
         ...data.feePlan,
         studentIds: data.studentIds,
-      } as any;
+      };
 
       if (data.feePlan?.id) {
         // Update existing

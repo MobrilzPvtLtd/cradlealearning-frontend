@@ -15,6 +15,19 @@ interface Class {
   updatedAt: string;
 }
 
+interface Meta {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+interface ClassParams {
+  page: number;
+  limit: number;
+  search?: string;
+}
+
 function getInitials(name: string) {
   return name.split(' ').map(n => n[0]).join('').toUpperCase();
 }
@@ -32,8 +45,7 @@ function getColor(index: number) {
 export default function ClassList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [classes, setClasses] = useState<Class[]>([]);
-  const [meta, setMeta] = useState({ total: 0, page: 1, limit: 10, pages: 1 });
-  const [currentPage, setCurrentPage] = useState(1);
+  const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
   const [itemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -44,7 +56,7 @@ export default function ClassList() {
   const fetchClasses = useCallback(async (page = 1, search = '') => {
     try {
       setLoading(true);
-      const params: any = { page, limit: itemsPerPage };
+      const params: ClassParams = { page, limit: itemsPerPage };
       if (search) params.search = search;
       const response = await api.get('/classes', { params });
       // support both { data: [...] , meta: {...} } and plain array
@@ -52,8 +64,7 @@ export default function ClassList() {
       const metaRes = response.data.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
       setClasses(data);
       setMeta(metaRes);
-      setCurrentPage(page);
-    } catch (error: any) {
+    } catch {
       toast.error('Failed to fetch classes');
     } finally {
       setLoading(false);
@@ -87,8 +98,8 @@ export default function ClassList() {
         await api.post('/classes', { name: data.name, details: data.details });
         toast.success("Class added successfully!");
       }
-      fetchClasses(); // Refresh list
-    } catch (error: any) {
+      fetchClasses(1, debouncedSearch); // Refresh list
+    } catch {
       toast.error("Failed to save class");
     }
     setEditClass(null);
@@ -101,16 +112,11 @@ export default function ClassList() {
     try {
       await api.delete(`/classes/${id}`);
       toast.success("Class deleted successfully!");
-      fetchClasses(); // Refresh list
-    } catch (error: any) {
+      fetchClasses(meta.page, debouncedSearch); // Refresh list
+    } catch {
       toast.error("Failed to delete class");
     }
   };
-
-  // Filter classes
-  const filteredClasses = classes.filter(c =>
-    c.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   // if (loading) {
   //   return (
@@ -181,7 +187,7 @@ export default function ClassList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredClasses.map((cls, index) => (
+              {classes.map((cls, index) => (
                 <tr key={cls.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
@@ -216,7 +222,7 @@ export default function ClassList() {
 
         {/* Mobile View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {filteredClasses.map((cls, index) => (
+          {classes.map((cls, index) => (
             <div key={cls.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
@@ -279,7 +285,7 @@ export default function ClassList() {
               </div>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => fetchClasses(Math.max(1, meta.page - 1), searchTerm)}
+                  onClick={() => fetchClasses(Math.max(1, meta.page - 1), debouncedSearch)}
                   disabled={meta.page === 1}
                   className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
                 >
@@ -299,7 +305,7 @@ export default function ClassList() {
                     return pages.map((p) => (
                       <button
                         key={p}
-                        onClick={() => fetchClasses(p, searchTerm)}
+                        onClick={() => fetchClasses(p, debouncedSearch)}
                         className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
                       >
                         {p}
@@ -308,7 +314,7 @@ export default function ClassList() {
                   })()}
                 </div>
                 <button
-                  onClick={() => fetchClasses(Math.min(meta.pages, meta.page + 1), searchTerm)}
+                  onClick={() => fetchClasses(Math.min(meta.pages, meta.page + 1), debouncedSearch)}
                   disabled={meta.page === meta.pages}
                   className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
                 >

@@ -68,8 +68,16 @@ const LoginPage: React.FC = () => {
           });
           router.push("/dashboard");
         }
-      } catch (error: any) {
-        if (error.response?.status === 401) {
+      } catch (error: unknown) {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'response' in error &&
+          error.response &&
+          typeof error.response === 'object' &&
+          'status' in error.response &&
+          (error.response as { status?: number }).status === 401
+        ) {
           setErrors({ general: "Invalid credentials" });
         } else {
           setErrors({ general: "Login failed. Please try again." });
