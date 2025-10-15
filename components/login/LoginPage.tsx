@@ -3,15 +3,19 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Cookies from 'universal-cookie'; 
+import Cookies from "universal-cookie";
 import api from "@/utils/axiosApi";
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState('SUPER_ADMIN');
+  const [role, setRole] = useState("SUPER_ADMIN");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>({});
+  const [errors, setErrors] = useState<{
+    email?: string;
+    password?: string;
+    general?: string;
+  }>({});
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const cookies = new Cookies();
@@ -38,33 +42,37 @@ const LoginPage: React.FC = () => {
     if (validateForm() && !loading) {
       setLoading(true);
       try {
-        const response = await api.post('/auth/login', { email, password, role });
+        const response = await api.post("/auth/login", {
+          email,
+          password,
+          role,
+        });
         const { accessToken, refreshToken, user } = response.data;
-        if (user.role === 'PARENT') {
-          setErrors({ general: 'Parents must login through the mobile app.' });
+        if (user.role === "PARENT") {
+          setErrors({ general: "Parents must login through the mobile app." });
         } else {
-          cookies.set('authToken', accessToken, {
-            path: '/',
+          cookies.set("authToken", accessToken, {
+            path: "/",
             maxAge: 15 * 60, // 15 minutes
-            sameSite: 'strict',
+            sameSite: "strict",
           });
-          cookies.set('refreshToken', refreshToken, {
-            path: '/',
+          cookies.set("refreshToken", refreshToken, {
+            path: "/",
             maxAge: 7 * 24 * 60 * 60, // 7 days
-            sameSite: 'strict',
+            sameSite: "strict",
           });
-          cookies.set('user', JSON.stringify(user), {
-            path: '/',
+          cookies.set("user", JSON.stringify(user), {
+            path: "/",
             maxAge: 7 * 24 * 60 * 60,
-            sameSite: 'strict',
+            sameSite: "strict",
           });
-          router.push('/dashboard');
+          router.push("/dashboard");
         }
       } catch (error: any) {
         if (error.response?.status === 401) {
-          setErrors({ general: 'Invalid credentials' });
+          setErrors({ general: "Invalid credentials" });
         } else {
-          setErrors({ general: 'Login failed. Please try again.' });
+          setErrors({ general: "Login failed. Please try again." });
         }
       } finally {
         setLoading(false);
@@ -73,7 +81,7 @@ const LoginPage: React.FC = () => {
   };
 
   const toggleRole = () => {
-    setRole(prev => prev === 'SUPER_ADMIN' ? 'CASHIER' : 'SUPER_ADMIN');
+    setRole((prev) => (prev === "SUPER_ADMIN" ? "CASHIER" : "SUPER_ADMIN"));
   };
 
   return (
@@ -144,28 +152,32 @@ const LoginPage: React.FC = () => {
                   onClick={() => setShowPassword(!showPassword)}
                   disabled={loading}
                 >
-                  <svg
-                    className="h-5 w-5 text-gray-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    {showPassword ? (
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                    ) : (
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21"
-                      />
-                    )}
-                  </svg>
+                  {showPassword ? (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      fill="currentColor"
+                      className="bi bi-eye text-gray-400"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z" />
+                      <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0" />
+                    </svg>
+                  ) : (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      fill="currentColor"
+                      className="bi bi-eye-slash text-gray-400"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z" />
+                      <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829" />
+                      <path d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z" />
+                    </svg>
+                  )}
                 </button>
               </div>
               {errors.password && (
@@ -181,7 +193,10 @@ const LoginPage: React.FC = () => {
 
           <div className="flex items-center justify-between">
             <div className="text-sm">
-              <a href="/forgot-password" className="font-medium text-gray-500 hover:text-gray-600">
+              <a
+                href="/forgot-password"
+                className="font-medium text-gray-500 hover:text-gray-600"
+              >
                 Forgot your password?
               </a>
             </div>
@@ -193,7 +208,7 @@ const LoginPage: React.FC = () => {
               disabled={loading}
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Signing in...' : 'Sign in'}
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </div>
 
@@ -201,10 +216,12 @@ const LoginPage: React.FC = () => {
             <button
               type="button"
               onClick={toggleRole}
-              className="text-sm text-blue-600 hover:text-blue-500 underline focus:outline-none"
+              className="text-sm text-blue-400 hover:text-blue-500 font-semibold focus:outline-none"
               disabled={loading}
             >
-              {role === 'SUPER_ADMIN' ? 'Login as Cashier' : 'Login as Super Admin'}
+              {role === "SUPER_ADMIN"
+                ? "Login as Cashier"
+                : "Login as Super Admin"}
             </button>
           </div>
         </form>
