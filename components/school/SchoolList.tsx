@@ -189,10 +189,10 @@ export default function SchoolProfile() {
       <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 w-full max-w-2xl">
         {/* Logo Section */}
         <div className="flex flex-col items-center mb-8">
-          <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md">
+          <div className=" w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md">
             {formData.logo && formData.logo.startsWith("http") ? (
               <Image
-                src={formData.logo}
+                src={formData.logo }
                 alt="School Logo"
                 className="object-cover w-full h-full"
                 width={50}
@@ -200,7 +200,7 @@ export default function SchoolProfile() {
               />
             ) : (
               <Image
-                src={formData.logo || "/images/default-logo.png"}
+                src={formData.logo || "/images/avatardemo.png"}
                 alt="School Logo"
                 width={112}
                 height={112}
