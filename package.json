@@ -35,7 +35,6 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "@netlify/plugin-nextjs": "^6.0.0"
+    "typescript": "^5"
   }
 }
