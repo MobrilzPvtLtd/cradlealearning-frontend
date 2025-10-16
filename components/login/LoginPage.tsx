@@ -18,6 +18,7 @@ const LoginPage: React.FC = () => {
     general?: string;
   }>({});
   const [loading, setLoading] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   const router = useRouter();
   const cookies = new Cookies();
   const { setUser, user: ctxUser } = useUser();
@@ -114,6 +115,8 @@ const LoginPage: React.FC = () => {
               width={140}
               height={128}
               className="object-contain"
+              priority
+              unoptimized
             />
           </div>
           <div className="space-y-4">
