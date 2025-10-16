@@ -1,5 +1,8 @@
 [build]
-  command = "npm run build"
+  # Use a Netlify-specific build script that attempts to rebuild native bindings
+  # for lightningcss before running next build. This reduces CI failures where
+  # prebuilt native binaries are missing for the CI platform.
+  command = "npm run netlify-build"
   publish = ".next"
 
 [[plugins]]
