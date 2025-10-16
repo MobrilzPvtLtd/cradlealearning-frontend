@@ -6,7 +6,7 @@ interface LoaderProps {
 
 const Loader: React.FC<LoaderProps> = ({ className = '' }) => {
   return (
-    <div className={`flex items-center justify-center ${className}`}>
+    <div className={`flex items-center justify-center my-4`}>
       <svg className="pl w-16 h-16" viewBox="0 0 240 240">
         <circle
           className="pl__ring pl__ring--a"
@@ -15,7 +15,7 @@ const Loader: React.FC<LoaderProps> = ({ className = '' }) => {
           r="105"
           fill="none"
           stroke="#000"
-          strokeWidth="20"
+          strokeWidth="4"
           strokeDasharray="0 660"
           strokeDashoffset="-330"
           strokeLinecap="round"
@@ -27,7 +27,7 @@ const Loader: React.FC<LoaderProps> = ({ className = '' }) => {
           r="35"
           fill="none"
           stroke="#000"
-          strokeWidth="20"
+          strokeWidth="4"
           strokeDasharray="0 220"
           strokeDashoffset="-110"
           strokeLinecap="round"
@@ -39,7 +39,7 @@ const Loader: React.FC<LoaderProps> = ({ className = '' }) => {
           r="70"
           fill="none"
           stroke="#000"
-          strokeWidth="20"
+          strokeWidth="4"
           strokeDasharray="0 440"
           strokeLinecap="round"
         />
@@ -50,7 +50,7 @@ const Loader: React.FC<LoaderProps> = ({ className = '' }) => {
           r="70"
           fill="none"
           stroke="#000"
-          strokeWidth="20"
+          strokeWidth="4"
           strokeDasharray="0 440"
           strokeLinecap="round"
         />

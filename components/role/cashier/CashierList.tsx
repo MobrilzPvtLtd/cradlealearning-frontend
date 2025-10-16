@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import api from "@/utils/axiosApi";
 import { AxiosError } from "axios";
+import Loader from "@/components/common/Loader";
 
 interface Cashier {
   id: string;
@@ -77,6 +78,7 @@ export default function CashierList() {
   const [showModal, setShowModal] = useState(false);
   const [editCashier, setEditCashier] = useState<Cashier | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loader,setLoader]=useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -105,6 +107,7 @@ export default function CashierList() {
         address: u.address || "",
         role: u.role,
       }));
+      setLoader(false);
       setCashiers(mappedCashiers);
       setTotalPages(response.data.meta.pages);
       setTotalItems(response.data.meta.total);
@@ -115,6 +118,7 @@ export default function CashierList() {
       );
     } finally {
       setLoading(false);
+       setLoader(false);
     }
   };
 
@@ -271,7 +275,14 @@ export default function CashierList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {cashiers.map((cashier) => (
+              {loader ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center">
+                      <Loader />
+                    </td>
+                  </tr>
+                ) :
+              cashiers.map((cashier) => (
                 <tr
                   key={cashier.id}
                   className="hover:bg-gray-50 transition-colors"
@@ -314,7 +325,7 @@ export default function CashierList() {
                   </td>
                 </tr>
               ))}
-              {cashiers.length === 0 && (
+              {/* {cashiers.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -323,14 +334,21 @@ export default function CashierList() {
                     No cashiers found.
                   </td>
                 </tr>
-              )}
+              )} */}
             </tbody>
           </table>
         </div>
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {cashiers.map((cashier) => (
+          {loader ? (
+            
+              <span  className="py-8 text-center">
+                <Loader />
+              </span>
+           
+          ) : (
+          cashiers.map((cashier) => (
             <div
               key={cashier.id}
               className="p-4 hover:bg-gray-50 transition-colors"
@@ -386,12 +404,12 @@ export default function CashierList() {
                 </div>
               </div>
             </div>
-          ))}
-          {cashiers.length === 0 && (
+          )))}
+          {/* {cashiers.length === 0 && (
             <div className="p-8 text-center text-gray-500">
               No cashiers found.
             </div>
-          )}
+          )} */}
         </div>
 
         {/* Pagination */}

@@ -6,6 +6,7 @@ import ClassModal from './ClassModal';
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css'; 
 import api from '@/utils/axiosApi';
+import Loader from '../common/Loader';
 
 interface Class {
   id: number;
@@ -48,6 +49,7 @@ export default function ClassList() {
   const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
   const [itemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
+    const [loader , setLoader] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editClass, setEditClass] = useState<Class | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -60,6 +62,7 @@ export default function ClassList() {
       if (search) params.search = search;
       const response = await api.get('/classes', { params });
       // support both { data: [...] , meta: {...} } and plain array
+      setLoader(false);
       const data = response.data.data || response.data || [];
       const metaRes = response.data.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
       setClasses(data);
@@ -68,6 +71,7 @@ export default function ClassList() {
       toast.error('Failed to fetch classes');
     } finally {
       setLoading(false);
+      setLoader(false);
     }
   }, [itemsPerPage]);
 
@@ -187,7 +191,14 @@ export default function ClassList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {classes.map((cls, index) => (
+              {loader ? (
+                 <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
+                  </td>
+                </tr>
+              ) : 
+              classes.map((cls, index) => (
                 <tr key={cls.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
@@ -222,7 +233,16 @@ export default function ClassList() {
 
         {/* Mobile View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {classes.map((cls, index) => (
+          {
+            loader ? (
+               <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
+                  </td>
+                </tr>
+            ):
+          
+          classes.map((cls, index) => (
             <div key={cls.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
@@ -267,11 +287,11 @@ export default function ClassList() {
           ))}
         </div>
 
-        {classes.length === 0 && !loading && (
+        {/* {classes.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No classes found.
           </div>
-        )}
+        )} */}
         {/* Pagination */}
         {meta.pages > 1 && (
           <div className="px-4 py-3 bg-white border-t border-gray-200 sm:px-6">

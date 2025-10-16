@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { Search, Trash2, Edit, Plus, ChevronDown } from 'lucide-react';
-import StudentModal from './AddModal';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import api from '@/utils/axiosApi';
-import Loader from '../common/Loader';
+import { useState, useEffect, useCallback } from "react";
+import { Search, Trash2, Edit, Plus, ChevronDown } from "lucide-react";
+import StudentModal from "./AddModal";
+import { toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import api from "@/utils/axiosApi";
+import Loader from "../common/Loader";
 
 interface Student {
   id: number;
   name: string;
   class?: { id: number; name: string };
-  status: 'ACTIVE' | 'INACTIVE';
+  status: "ACTIVE" | "INACTIVE";
   address?: string | null;
   dateOfBirth?: string | null;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  gender?: "MALE" | "FEMALE" | "OTHER" | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -35,73 +35,96 @@ interface Meta {
 interface StudentParams {
   page: number;
   limit: number;
-  classId?: number | '';
+  classId?: number | "";
   gender?: string;
   search?: string;
 }
 
 function getInitials(name: string) {
-  return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
 }
 
 function getColor(index: number) {
   const colors = [
-    'bg-blue-100 text-blue-600',
-    'bg-pink-100 text-pink-600',
-    'bg-cyan-100 text-cyan-600',
-    'bg-orange-100 text-orange-600'
+    "bg-blue-100 text-blue-600",
+    "bg-pink-100 text-pink-600",
+    "bg-cyan-100 text-cyan-600",
+    "bg-orange-100 text-orange-600",
   ];
   return colors[index % colors.length];
 }
 
-function getStatusColor(status: 'ACTIVE' | 'INACTIVE') {
-  return status === 'ACTIVE' 
-    ? 'bg-green-100 text-green-700' 
-    : 'bg-red-100 text-red-700';
+function getStatusColor(status: "ACTIVE" | "INACTIVE") {
+  return status === "ACTIVE"
+    ? "bg-green-100 text-green-700"
+    : "bg-red-100 text-red-700";
 }
 
 export default function StudentList() {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loader , setLoader] = useState(false);
+  const [loader, setLoader] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editStudent, setEditStudent] = useState<Student | null>(null);
-  const [selectedClass, setSelectedClass] = useState<number | ''>('');
-  const [selectedGender, setSelectedGender] = useState<'MALE' | 'FEMALE' | 'OTHER' | ''>('');
+  const [selectedClass, setSelectedClass] = useState<number | "">("");
+  const [selectedGender, setSelectedGender] = useState<
+    "MALE" | "FEMALE" | "OTHER" | ""
+  >("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-  const [meta, setMeta] = useState<Meta>({ total: 0, page: 1, limit: 10, pages: 1 });
+  const [meta, setMeta] = useState<Meta>({
+    total: 0,
+    page: 1,
+    limit: 10,
+    pages: 1,
+  });
 
   // Fetch students and classes
-  const fetchData = useCallback(async (page: number = 1, classId?: number | '', gender?: string, search?: string) => {
-    try {
-      setLoading(true);
-      const params: StudentParams = { page, limit: itemsPerPage };
-      if (classId) params.classId = classId;
-      if (gender) params.gender = gender;
-      if (search) params.search = search;
+  const fetchData = useCallback(
+    async (
+      page: number = 1,
+      classId?: number | "",
+      gender?: string,
+      search?: string
+    ) => {
+      try {
+        setLoading(true);
 
-      const [studentsRes, classesRes] = await Promise.all([
-        api.get('/students', { params }),
-        api.get('/classes')
-      ]);
-   
-      setStudents(studentsRes.data.data || []);
-      setMeta(studentsRes.data.meta || { total: 0, page: 1, limit: 10, pages: 1 });
-      setClasses(classesRes.data.data || classesRes.data || []);
-      setCurrentPage(page);
-    } catch {
-      toast.error('Failed to fetch data');
-    } finally {
-      setLoading(false);
-    }
-  }, [itemsPerPage]);
+        const params: StudentParams = { page, limit: itemsPerPage };
+        if (classId) params.classId = classId;
+        if (gender) params.gender = gender;
+        if (search) params.search = search;
 
-  useEffect(() => {
-    fetchData(1, '', '', '');
-  }, [fetchData]);
+        const [studentsRes, classesRes] = await Promise.all([
+          api.get("/students", { params }),
+          api.get("/classes"),
+        ]);
+        setStudents(studentsRes.data.data || []);
+        setLoader(false);
+        setMeta(
+          studentsRes.data.meta || { total: 0, page: 1, limit: 10, pages: 1 }
+        );
+        setClasses(classesRes.data.data || classesRes.data || []);
+        setCurrentPage(page);
+      } catch {
+        toast.error("Failed to fetch data");
+      } finally {
+        setLoading(false);
+        setLoader(false);
+      }
+    },
+    [itemsPerPage]
+  );
+
+  // useEffect(() => {
+  //   fetchData(1, '', '', '');
+  // }, [fetchData]);
 
   // Fetch when filters change
   useEffect(() => {
@@ -113,19 +136,19 @@ export default function StudentList() {
     id?: number;
     name: string;
     classId: number;
-    status?: 'ACTIVE' | 'INACTIVE';
+    status?: "ACTIVE" | "INACTIVE";
     address?: string | null;
     dateOfBirth?: string | null;
-    gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+    gender?: "MALE" | "FEMALE" | "OTHER" | null;
   }) => {
     try {
-      const requestBody = { 
-        name: data.name, 
+      const requestBody = {
+        name: data.name,
         classId: data.classId,
         status: data.status,
         address: data.address,
         dateOfBirth: data.dateOfBirth,
-        gender: data.gender
+        gender: data.gender,
       };
 
       if (data.id) {
@@ -134,7 +157,7 @@ export default function StudentList() {
         toast.success("Student updated successfully!");
       } else {
         // Add
-        await api.post('/students', requestBody);
+        await api.post("/students", requestBody);
         toast.success("Student added successfully!");
       }
       fetchData(currentPage, selectedClass, selectedGender, searchTerm); // Refresh list
@@ -147,7 +170,7 @@ export default function StudentList() {
 
   // Delete student
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this student?')) return;
+    // if (!confirm('Are you sure you want to delete this student?')) return;
     try {
       await api.delete(`/students/${id}`);
       toast.success("Student deleted successfully!");
@@ -157,17 +180,15 @@ export default function StudentList() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
-        <div className="text-lg">
-          Loading.....
-        </div>
-      </div>
-    );
-  }
-
-
+  // if (loading) {
+  //   return (
+  //     <div className="w-full p-4 md:p-6 bg-gray-50 flex justify-center items-center">
+  //       <div className="text-lg">
+  //         Loading.....
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
@@ -194,12 +215,14 @@ export default function StudentList() {
           classes={classes}
         />
       )}
-      
+
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-200">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">Students</h1>
+            <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
+              Students
+            </h1>
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1 sm:flex-initial">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -214,7 +237,11 @@ export default function StudentList() {
               <div className="relative">
                 <select
                   value={selectedClass}
-                  onChange={(e) => setSelectedClass(e.target.value ? Number(e.target.value) : '')}
+                  onChange={(e) =>
+                    setSelectedClass(
+                      e.target.value ? Number(e.target.value) : ""
+                    )
+                  }
                   className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                 >
                   <option value="">All Classes</option>
@@ -229,7 +256,11 @@ export default function StudentList() {
               <div className="relative">
                 <select
                   value={selectedGender}
-                  onChange={(e) => setSelectedGender(e.target.value as 'MALE' | 'FEMALE' | 'OTHER' | '')}
+                  onChange={(e) =>
+                    setSelectedGender(
+                      e.target.value as "MALE" | "FEMALE" | "OTHER" | ""
+                    )
+                  }
                   className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                 >
                   <option value="">All Genders</option>
@@ -255,84 +286,152 @@ export default function StudentList() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Name</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Grade</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Status</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Gender</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">DOB</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Address</th>
-                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Name
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Grade
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Status
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Gender
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  DOB
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Address
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Action
+                </th>
               </tr>
             </thead>
-         
-              <tbody className="divide-y divide-gray-200">
-              {students.map((student, index) => (
-                <tr key={student.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-full ${getColor(index)} flex items-center justify-center font-medium text-sm`}>
-                        {getInitials(student.name)}
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-gray-900">{student?.name}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{student?.class?.name || '-'}</td>
-                  <td className="px-4 py-4">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(student.status)}`}>
-                      {student.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{student.gender || '-'}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">{student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString() : '-'}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">{student.address || '-'}</td>
-                  <td className="flex px-4 py-4 gap-2">
-                    <Edit
-                      className="w-5 h-5 text-green-600 hover:cursor-pointer"
-                      onClick={() => {
-                        if (student.class) {
-                          setEditStudent(student);
-                        } else {
-                          toast.error('Cannot edit: Missing class information');
-                        }
-                      }}
-                    />
-                    <Trash2
-                      className="w-5 h-5 text-red-600 hover:cursor-pointer"
-                      onClick={() => handleDelete(student.id)}
-                    />
+
+            <tbody className="divide-y divide-gray-200">
+              {loader ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
                   </td>
                 </tr>
-              ))}
+              ) : (
+                students.map((student, index) => (
+                  <tr
+                    key={student.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-full ${getColor(
+                            index
+                          )} flex items-center justify-center font-medium text-sm`}
+                        >
+                          {getInitials(student.name)}
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-gray-900">
+                            {student?.name}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-900">
+                      {student?.class?.name || "-"}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span
+                        className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
+                          student.status
+                        )}`}
+                      >
+                        {student.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-900">
+                      {student.gender || "-"}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-900">
+                      {student.dateOfBirth
+                        ? new Date(student.dateOfBirth).toLocaleDateString()
+                        : "-"}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">
+                      {student.address || "-"}
+                    </td>
+                    <td className="flex px-4 py-4 gap-2">
+                      <Edit
+                        className="w-5 h-5 text-green-600 hover:cursor-pointer"
+                        onClick={() => {
+                          if (student.class) {
+                            setEditStudent(student);
+                          } else {
+                            toast.error(
+                              "Cannot edit: Missing class information"
+                            );
+                          }
+                        }}
+                      />
+                      <Trash2
+                        className="w-5 h-5 text-red-600 hover:cursor-pointer"
+                        onClick={() => handleDelete(student.id)}
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
-         
-            
           </table>
         </div>
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {students.map((student, index) => (
-            <div key={student.id} className="p-4 hover:bg-gray-50 transition-colors">
+          {
+            loader ? (
+               <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
+                  </td>
+                </tr>
+            ):          
+          students.map((student, index) => (
+            <div
+              key={student.id}
+              className="p-4 hover:bg-gray-50 transition-colors"
+            >
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-full ${getColor(index)} flex items-center justify-center font-medium text-sm flex-shrink-0`}>
+                    <div
+                      className={`w-10 h-10 rounded-full ${getColor(
+                        index
+                      )} flex items-center justify-center font-medium text-sm flex-shrink-0`}
+                    >
                       {getInitials(student.name)}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-gray-900 truncate">{student.name}</div>
+                      <div className="text-sm font-medium text-gray-900 truncate">
+                        {student.name}
+                      </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
                       <span className="text-gray-500">Grade</span>
-                      <span className="ml-1 text-gray-900">{student?.class?.name || '-'}</span>
+                      <span className="ml-1 text-gray-900">
+                        {student?.class?.name || "-"}
+                      </span>
                     </div>
                     <div>
                       <span className="text-gray-500">Status</span>
-                      <span className={`ml-1 inline-flex px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(student.status)}`}>
+                      <span
+                        className={`ml-1 inline-flex px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                          student.status
+                        )}`}
+                      >
                         {student.status}
                       </span>
                     </div>
@@ -340,16 +439,24 @@ export default function StudentList() {
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
                       <span className="text-gray-500">Gender</span>
-                      <span className="ml-1 text-gray-900">{student.gender || '-'}</span>
+                      <span className="ml-1 text-gray-900">
+                        {student.gender || "-"}
+                      </span>
                     </div>
                     <div>
                       <span className="text-gray-500">DOB</span>
-                      <span className="ml-1 text-gray-900">{student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString() : '-'}</span>
+                      <span className="ml-1 text-gray-900">
+                        {student.dateOfBirth
+                          ? new Date(student.dateOfBirth).toLocaleDateString()
+                          : "-"}
+                      </span>
                     </div>
                   </div>
                   <div className="mb-3">
                     <span className="text-gray-500 block">Address</span>
-                    <span className="text-gray-900 text-sm truncate">{student.address || '-'}</span>
+                    <span className="text-gray-900 text-sm truncate">
+                      {student.address || "-"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <button
@@ -364,7 +471,7 @@ export default function StudentList() {
                         if (student.class) {
                           setEditStudent(student);
                         } else {
-                          toast.error('Cannot edit: Missing class information');
+                          toast.error("Cannot edit: Missing class information");
                         }
                       }}
                     >
@@ -383,15 +490,28 @@ export default function StudentList() {
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <p className="text-sm text-gray-700">
-                  Showing <span className="font-medium">{(meta.page - 1) * meta.limit + 1}</span> to{' '}
-                  <span className="font-medium">{Math.min(meta.page * meta.limit, meta.total)}</span> of{' '}
-                  <span className="font-medium">{meta.total}</span> results
+                  Showing{" "}
+                  <span className="font-medium">
+                    {(meta.page - 1) * meta.limit + 1}
+                  </span>{" "}
+                  to{" "}
+                  <span className="font-medium">
+                    {Math.min(meta.page * meta.limit, meta.total)}
+                  </span>{" "}
+                  of <span className="font-medium">{meta.total}</span> results
                 </p>
               </div>
 
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => fetchData(Math.max(1, meta.page - 1), selectedClass, selectedGender, searchTerm)}
+                  onClick={() =>
+                    fetchData(
+                      Math.max(1, meta.page - 1),
+                      selectedClass,
+                      selectedGender,
+                      searchTerm
+                    )
+                  }
                   disabled={meta.page === 1}
                   className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
                 >
@@ -403,7 +523,10 @@ export default function StudentList() {
                   {(() => {
                     const pages = [] as number[];
                     const maxButtons = 3;
-                    let start = Math.max(1, meta.page - Math.floor(maxButtons / 2));
+                    let start = Math.max(
+                      1,
+                      meta.page - Math.floor(maxButtons / 2)
+                    );
                     let end = start + maxButtons - 1;
                     if (end > meta.pages) {
                       end = meta.pages;
@@ -413,8 +536,19 @@ export default function StudentList() {
                     return pages.map((p) => (
                       <button
                         key={p}
-                        onClick={() => fetchData(p, selectedClass, selectedGender, searchTerm)}
-                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                        onClick={() =>
+                          fetchData(
+                            p,
+                            selectedClass,
+                            selectedGender,
+                            searchTerm
+                          )
+                        }
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${
+                          p === meta.page
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-white text-gray-700 border-gray-300"
+                        } hover:bg-gray-50`}
                       >
                         {p}
                       </button>
@@ -423,7 +557,14 @@ export default function StudentList() {
                 </div>
 
                 <button
-                  onClick={() => fetchData(Math.min(meta.pages, meta.page + 1), selectedClass, selectedGender, searchTerm)}
+                  onClick={() =>
+                    fetchData(
+                      Math.min(meta.pages, meta.page + 1),
+                      selectedClass,
+                      selectedGender,
+                      searchTerm
+                    )
+                  }
                   disabled={meta.page === meta.pages}
                   className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
                 >
@@ -434,11 +575,11 @@ export default function StudentList() {
           </div>
         )}
 
-        {students.length === 0 && !loading && (
+        {/* {students.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No students found.
           </div>
-        )}
+        )} */}
       </div>
     </div>
   );

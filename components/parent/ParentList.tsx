@@ -6,6 +6,7 @@ import AssignParentModal from "./AssignParentModal";
 import { toast } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
 import api from '@/utils/axiosApi';
+import Loader from '../common/Loader';
 
 interface Student {
   id: number;
@@ -66,6 +67,7 @@ export default function ParentList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [students, setStudents] = useState<Student[]>([]); 
   const [loading, setLoading] = useState(true);
+  const[loader,setLoader]=useState(true);
   const [showModal, setShowModal] = useState(false);
   const [currentStudent, setCurrentStudent] = useState<Student | null>(null);
   const [currentParent, setCurrentParent] = useState<Parent | null>(null);
@@ -82,6 +84,7 @@ export default function ParentList() {
         url = `/students/search?query=${encodeURIComponent(search)}&page=${page}&limit=${limit}`;
       }
       const response = await api.get<ApiResponse>(url);
+      setLoader(false);
       setStudents(response.data.data);
       setTotalPages(response.data.meta.pages);
       setTotalItems(response.data.meta.total);
@@ -92,6 +95,7 @@ export default function ParentList() {
       toast.error(errMsg);
     } finally {
       setLoading(false);
+      setLoader(false);
     }
   };
  
@@ -212,7 +216,15 @@ export default function ParentList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {students?.map((student, index) => {
+              {
+                loader ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center">
+                      <Loader />
+                    </td>
+                  </tr>
+                ) : (
+              students?.map((student, index) => {
                 const hasParent = !!student.parent;
                 const parentAddress = student.parent?.address ?? '';
                 return (
@@ -258,14 +270,24 @@ export default function ParentList() {
                     </td>
                   </tr>
                 );
-              })}
+              }))}
             </tbody>
           </table>
         </div>
 
         {/* Mobile/Tablet Card View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {students?.map((student, index) => {
+          {
+            loader ? (
+
+                <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
+                  </td>
+                </tr>
+            ) :
+          
+          students?.map((student, index) => {
             const hasParent = !!student.parent;
             const parentAddress = student.parent?.address ?? '';
             return (
@@ -332,11 +354,11 @@ export default function ParentList() {
           })}
         </div>
 
-        {students?.length === 0 && !loading && (
+        {/* {students?.length === 0 && !loading && (
           <div className="text-center py-8 text-gray-500">
             No students found.
           </div>
-        )}
+        )} */}
 
         {/* Pagination */}
         <div className="px-4 py-3 border-t border-gray-200 bg-white rounded-b-lg">
