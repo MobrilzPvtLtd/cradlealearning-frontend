@@ -15,7 +15,7 @@ function CardDetails() {
             <span className=" text-gray-500 dark:text-gray-400 text-xl">
             Cashier
             </span>
-            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+            <h4 className="mt-2 font-semibold text-gray-500 text-title-sm dark:text-white/90">
               82
             </h4>
           
@@ -32,7 +32,7 @@ function CardDetails() {
             <span className="text-xl text-gray-500 dark:text-gray-400">
            Parents
             </span>
-            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
               3
             </h4>
          
@@ -49,7 +49,7 @@ function CardDetails() {
             <span className="text-xl text-gray-500 dark:text-gray-400">
               Students
             </span>
-            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
               78
             </h4>
          
@@ -68,7 +68,7 @@ function CardDetails() {
             <span className="text-xl text-gray-500 dark:text-gray-400">
               Class
             </span>
-            <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
+            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
               5
             </h4>
          
