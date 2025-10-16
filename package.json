@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "netlify-build": "npm rebuild lightningcss || true && next build",
-    "postinstall": "npm rebuild lightningcss || true",
+  "netlify-build": "npm rebuild lightningcss --build-from-source || true && next build",
+  "postinstall": "npm rebuild lightningcss --build-from-source || true",
     "start": "next start",
     "lint": "eslint"
   },
