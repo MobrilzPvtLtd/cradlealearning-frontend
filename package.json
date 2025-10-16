@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-  "netlify-build": "npm rebuild lightningcss --build-from-source || true && next build",
-  "postinstall": "npm rebuild lightningcss --build-from-source || true",
+    "netlify-build": "npm rebuild lightningcss --build-from-source || true && next build",
+    "postinstall": "npm rebuild lightningcss --build-from-source || true",
     "start": "next start",
     "lint": "eslint"
   },
@@ -31,13 +31,14 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-  "@netlify/plugin-nextjs": "^5.14.0",
-  "autoprefixer": "^10",
+    "@netlify/plugin-nextjs": "^5.14.0",
+    "@tailwindcss/postcss": "^4.1.14",
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-csv": "^1.1.10",
     "@types/react-dom": "^19",
+    "autoprefixer": "^10",
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
     "tailwindcss": "^4",
