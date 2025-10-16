@@ -7,6 +7,12 @@
   # Functions folder for serverless functions created by the plugin
   functions = ".netlify/functions"
 
+[build.environment]
+# NEXT_PUBLIC_API_URL must be set for the Next.js build when your app reads it at build time.
+# It's recommended to set this in the Netlify Site settings -> Build & deploy -> Environment -> Environment variables.
+# If you want to provide a value here (not recommended for secrets), replace the placeholder below.
+  NEXT_PUBLIC_API_URL = "https://your-api.example.com/api/v1"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
