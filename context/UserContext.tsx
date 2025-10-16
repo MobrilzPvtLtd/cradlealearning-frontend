@@ -22,7 +22,12 @@ interface User {
 // Define the context type
 interface UserContextType {
   user: User | null;
+  // Replace the user entirely (persists to cookie)
   setUser: (user: User | null) => void;
+  // Merge partial user data into existing user and persist
+  setUserData: (data: Partial<User>) => void;
+  // Convenience helper to update just the logo URL
+  updateLogo: (logoUrl: string | null) => void;
 }
 
 // Create the context with a default value
@@ -30,25 +35,58 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 
 // Create the provider component
 export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const cookies = new Cookies();
+
+  // Wrapper to replace the user and persist to cookie
+  const setUser = (u: User | null) => {
+    setUserState(u);
+    try {
+      if (u) {
+        cookies.set('user', u, { path: '/' });
+      } else {
+        cookies.remove('user', { path: '/' });
+      }
+    } catch (err) {
+      console.error('Failed to persist user to cookie', err);
+    }
+  };
+
+  // Merge partial user data into existing user and persist
+  const setUserData = (data: Partial<User>) => {
+    setUserState((prev) => {
+      const updated = { ...(prev || {}), ...data } as User;
+      try {
+        cookies.set('user', updated, { path: '/' });
+      } catch (err) {
+        console.error('Failed to persist user to cookie', err);
+      }
+      return updated;
+    });
+  };
+
+  // Convenience helper to update only the logo URL
+  const updateLogo = (logoUrl: string | null) => {
+    setUserData({ logoUrl });
+  };
 
   // Effect to load user data from cookie on component mount
   useEffect(() => {
-    const userData = cookies.get("user");
-    if (userData) {
-      try {
-        const UserInfo: User = (userData);
-        setUser(UserInfo);
-      } catch (error) {
-        console.error('Error parsing user cookie:', error);
-        setUser(null);
+    try {
+      const userData = cookies.get('user');
+      if (userData) {
+        // assume cookie contains the parsed object already
+        setUserState(userData as User);
       }
+    } catch (error) {
+      console.error('Error reading user cookie:', error);
+      setUserState(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <UserContext.Provider value={{ user, setUser }}>
+    <UserContext.Provider value={{ user, setUser, setUserData, updateLogo }}>
       {children}
     </UserContext.Provider>
   );

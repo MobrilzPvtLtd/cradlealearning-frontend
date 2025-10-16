@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Cookies from "universal-cookie";
 import api from "@/utils/axiosApi";
+import { useUser } from "@/context/UserContext";
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState("");
@@ -19,6 +20,7 @@ const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const cookies = new Cookies();
+  const { setUser, user: ctxUser } = useUser();
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
@@ -61,11 +63,17 @@ const LoginPage: React.FC = () => {
             maxAge: 7 * 24 * 60 * 60, // 7 days
             sameSite: "strict",
           });
-          cookies.set("user", JSON.stringify(user), {
-            path: "/",
-            maxAge: 7 * 24 * 60 * 60,
-            sameSite: "strict",
-          });
+          // persist user in context (context will persist to cookie)
+          try {
+            setUser(user);
+          } catch (err) {
+            // fallback: still set cookie in case context persistence fails
+            cookies.set("user", JSON.stringify(user), {
+              path: "/",
+              maxAge: 7 * 24 * 60 * 60,
+              sameSite: "strict",
+            });
+          }
           router.push("/dashboard");
         }
       } catch (error: unknown) {
