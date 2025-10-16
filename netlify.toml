@@ -1,0 +1,14 @@
+[build]
+  # Use your existing build command; this will run `npm run build` which calls `next build`.
+  command = "npm run build"
+  # The Netlify Next.js plugin will handle where to publish output. 'out' is a safe fallback
+  # for fully static exports. The plugin supports hybrid apps as well.
+  publish = "out"
+  # Functions folder for serverless functions created by the plugin
+  functions = ".netlify/functions"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Optional plugin inputs can be specified here if you need to customize behavior.
+# See: https://github.com/netlify/netlify-plugin-nextjs for more options.
