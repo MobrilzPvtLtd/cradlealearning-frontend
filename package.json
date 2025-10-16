@@ -25,6 +25,7 @@
     "universal-cookie": "^8.0.1"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "^5.13.1",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/js-cookie": "^3.0.6",

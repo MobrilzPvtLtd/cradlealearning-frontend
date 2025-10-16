@@ -1,20 +1,10 @@
 [build]
-  # Use your existing build command; this will run `npm run build` which calls `next build`.
   command = "npm run build"
-  # The Netlify Next.js plugin will handle where to publish output. 'out' is a safe fallback
-  # for fully static exports. The plugin supports hybrid apps as well.
-  publish = "out"
-  # Functions folder for serverless functions created by the plugin
-  functions = ".netlify/functions"
+  publish = ".next"
 
-[build.environment]
-# NEXT_PUBLIC_API_URL must be set for the Next.js build when your app reads it at build time.
-# It's recommended to set this in the Netlify Site settings -> Build & deploy -> Environment -> Environment variables.
-# If you want to provide a value here (not recommended for secrets), replace the placeholder below.
-  NEXT_PUBLIC_API_URL = "https://your-api.example.com/api/v1"
+[dev]
+  command = "npm run dev"
+  port = 3000
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
-
-# Optional plugin inputs can be specified here if you need to customize behavior.
-# See: https://github.com/netlify/netlify-plugin-nextjs for more options.
