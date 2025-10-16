@@ -4,6 +4,10 @@
   # prebuilt native binaries are missing for the CI platform.
   command = "npm run netlify-build"
   publish = ".next"
+  # Force native modules to be built from source on Netlify CI. This helps when
+  # prebuilt binaries for packages like lightningcss are not available for the
+  # CI platform.
+  environment = { NPM_CONFIG_BUILD_FROM_SOURCE = "true", NODE_VERSION = "18" }
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

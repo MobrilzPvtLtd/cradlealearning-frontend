@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "netlify-build": "npm rebuild lightningcss || true && next build",
+    "dev": "next dev",
+    "build": "next build",
+    "netlify-build": "npm rebuild lightningcss || true && next build",
+    "postinstall": "npm rebuild lightningcss || true",
     "start": "next start",
     "lint": "eslint"
+  },
+  "engines": {
+    "node": "18.x"
   },
   "dependencies": {
     "apexcharts": "^5.3.5",
