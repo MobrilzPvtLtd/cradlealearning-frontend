@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-// import './globals.css'
-import "./globals.css"
+// Avoid using next/font/google in CI to prevent native binding issues with lightningcss
+// Importing webfonts via next/font/google may trigger native postcss/lightningcss
+// usage during build. Use a simple Google Fonts <link> or self-host fonts instead.
+import "./globals.css";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { SidebarProvider } from "@/context/SidebarContext";
 
 import { UserProvider } from "@/context/UserContext";
 import { ToastContainer } from "react-toastify";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// If you want to use Google Fonts, add a <link> tag in <head> or self-host fonts.
 
 export const metadata: Metadata = {
   title: "Cradles",
@@ -30,9 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className="antialiased">
            <ToastContainer position="top-right" autoClose={3000} />
         <UserProvider>
         <ThemeProvider>
