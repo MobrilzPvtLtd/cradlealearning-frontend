@@ -1,18 +1,24 @@
 "use client";
 
-import BarChart from '@/components/dashboard/BarChart';
 import CardDetails from '@/components/dashboard/CardDetails';
 import DoughnutChart from '@/components/dashboard/DoughnutChart';
 import React, { useEffect, useState } from 'react';
 import api from '@/utils/axiosApi';
 
+interface Stats {
+  cashiers?: number;
+  parents?: number;
+  students?: number;
+  classes?: number;
+}
+
 function Page() {
-  const [stats, setStats] = useState<any | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [invoiceChart, setInvoiceChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
   const [paymentsChart, setPaymentsChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
-  const [transactionsChart, setTransactionsChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
+  // transactions chart is not currently rendered; keep server call but don't store if unused
 
   useEffect(() => {
     let mounted = true;
@@ -36,51 +42,71 @@ function Page() {
         const res = await api.get('/stats');
         const payload = res.data?.data ?? res.data ?? res;
 
-        const toChart = (obj: any) => {
+        const payloadObj = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+
+        const toChart = (obj: unknown): { labels: string[]; data: number[] } => {
           if (!obj) return { labels: ['A','B','C'], data: [10, 20, 30] };
+
           // If object has a byStatus breakdown (common for invoices)
-          if (obj.byStatus && typeof obj.byStatus === 'object') {
-            const labels = Object.keys(obj.byStatus);
-            const data = labels.map((k) => Number(obj.byStatus[k] ?? 0));
-            return { labels, data };
+          if (typeof obj === 'object' && obj !== null && 'byStatus' in (obj as Record<string, unknown>)) {
+            const byStatus = (obj as Record<string, unknown>)['byStatus'];
+            if (byStatus && typeof byStatus === 'object') {
+              const labels = Object.keys(byStatus as Record<string, unknown>);
+              const data = labels.map((k) => Number((byStatus as Record<string, unknown>)[k] ?? 0));
+              return { labels, data };
+            }
           }
+
           // labels/data structure
-          if (Array.isArray(obj.labels) && Array.isArray(obj.data)) return { labels: obj.labels, data: obj.data };
-          // payments object with count/total
-          if (typeof obj.count === 'number' || typeof obj.total === 'number') {
-            const labels = [] as string[];
-            const data = [] as number[];
-            if (typeof obj.count === 'number') {
-              labels.push('Count');
-              data.push(obj.count);
+          if (typeof obj === 'object' && obj !== null) {
+            const o = obj as Record<string, unknown>;
+            if (Array.isArray(o['labels']) && Array.isArray(o['data'])) {
+              return { labels: o['labels'] as string[], data: (o['data'] as unknown[]).map((v) => Number(v ?? 0)) };
             }
-            if (typeof obj.total === 'number') {
-              labels.push('Total');
-              data.push(obj.total);
-            }
-            return { labels: labels.length ? labels : ['A','B'], data: data.length ? data : [0,0] };
           }
+
+          // payments object with count/total
+          if (typeof obj === 'object' && obj !== null) {
+            const o = obj as Record<string, unknown>;
+            const hasCount = typeof o['count'] === 'number';
+            const hasTotal = typeof o['total'] === 'number';
+            if (hasCount || hasTotal) {
+              const labels: string[] = [];
+              const data: number[] = [];
+              if (hasCount) {
+                labels.push('Count');
+                data.push(Number(o['count']));
+              }
+              if (hasTotal) {
+                labels.push('Total');
+                data.push(Number(o['total']));
+              }
+              return { labels: labels.length ? labels : ['A','B'], data: data.length ? data : [0, 0] };
+            }
+          }
+
           // object map
-          if (typeof obj === 'object' && !Array.isArray(obj)) {
-            const labels = Object.keys(obj);
-            const data = labels.map((k) => Number(obj[k] ?? 0));
+          if (typeof obj === 'object' && obj !== null && !Array.isArray(obj)) {
+            const o = obj as Record<string, unknown>;
+            const labels = Object.keys(o);
+            const data = labels.map((k) => Number(o[k] ?? 0));
             return { labels, data };
           }
+
           // array of numbers
-          if (Array.isArray(obj) && obj.every((v: any) => typeof v === 'number')) {
-            return { labels: obj.map((_: any, i: number) => `Bucket ${i + 1}`), data: obj };
+          if (Array.isArray(obj) && obj.every((v: unknown) => typeof v === 'number')) {
+            return { labels: obj.map((_: unknown, i: number) => `Bucket ${i + 1}`), data: obj as number[] };
           }
+
           return { labels: ['A','B','C'], data: [10, 20, 30] };
         };
 
-        // Try common property names
-        const invoiceObj = payload?.invoices ?? payload?.invoice ?? payload?.invoiceBreakdown ?? payload?.invoicesBreakdown ?? null;
-        const paymentsObj = payload?.payments ?? payload?.paymentBreakdown ?? payload?.paymentsBreakdown ?? null;
-        const transactionsObj = payload?.transactions ?? payload?.transactionBreakdown ?? payload?.transactionsBreakdown ?? null;
+        // Try common property names on a normalized payload object
+        const invoiceObj = (payloadObj['invoices'] ?? payloadObj['invoice'] ?? payloadObj['invoiceBreakdown'] ?? payloadObj['invoicesBreakdown']) as unknown;
+        const paymentsObj = (payloadObj['payments'] ?? payloadObj['paymentBreakdown'] ?? payloadObj['paymentsBreakdown']) as unknown;
 
         setInvoiceChart(toChart(invoiceObj));
         setPaymentsChart(toChart(paymentsObj));
-        setTransactionsChart(toChart(transactionsObj));
       } catch (err) {
         console.warn('chart fetch failed', err);
         // keep defaults

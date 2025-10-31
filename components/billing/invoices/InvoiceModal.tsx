@@ -73,13 +73,10 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [studentLoading, setStudentLoading] = useState(true);
   const [feePlanLoading, setFeePlanLoading] = useState(true);
-  const [debugDueRaw, setDebugDueRaw] = useState<string | undefined>(undefined);
-  const [debugDueLocal, setDebugDueLocal] = useState<string | undefined>(
-    undefined
-  );
+  // removed debug UI state (was used for temporary debugging)
 
   // Helpers to convert between ISO date-time and date-only (YYYY-MM-DD) for the <input type="date">
-  const isoToDateString = (iso?: any) => {
+  const isoToDateString = (iso?: unknown): string | undefined => {
     if (!iso) return undefined;
     try {
       // Accept strings like 2025-11-01T00:00:00.000Z or already 'YYYY-MM-DD'
@@ -90,7 +87,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
         const m = iso.match(/^(\d{4}-\d{2}-\d{2})/);
         if (m) return m[1];
       }
-      const d = new Date(iso);
+      // If iso is number or Date or string, Date constructor handles it
+      const d = new Date(iso as string | number | Date);
       if (isNaN(d.getTime())) return undefined;
       const pad = (n: number) => String(n).padStart(2, "0");
       const yyyy = d.getFullYear();
@@ -98,7 +96,6 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
       const dd = pad(d.getDate());
       return `${yyyy}-${mm}-${dd}`;
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.warn("isoToDateString failed to parse", iso, err);
       return undefined;
     }
@@ -116,7 +113,6 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
       if (isNaN(d.getTime())) return undefined;
       return d.toISOString();
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.warn("localToISOString failed to parse", local, err);
       return undefined;
     }
@@ -139,7 +135,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
         setFeePlanLoading(true);
         const feePlanRes = await api.get("/fee-plans");
         setFeePlans(feePlanRes.data.data || feePlanRes.data || []);
-      } catch (err) {
+      } catch (err: unknown) {
         console.error("Failed to fetch data:", err);
       } finally {
         setStudentLoading(false);
@@ -169,8 +165,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
           signal: controller.signal,
         });
         setStudents(res.data?.data || res.data || []);
-      } catch (err) {
-        if ((err as any)?.name === "AbortError") return;
+      } catch (err: unknown) {
+        if (err instanceof Error && (err as Error).name === "AbortError") return;
         console.error("Failed to search students", err);
       } finally {
         setStudentLoading(false);
@@ -201,17 +197,31 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
   useEffect(() => {
     if (isOpen && initialData) {
       // Defensive: initialData may be the invoice object or wrapped in different shapes
-      const incoming: any = initialData as any;
+      const incomingRaw: unknown = initialData;
+      const incoming =
+        incomingRaw && typeof incomingRaw === "object"
+          ? (incomingRaw as Record<string, unknown>)
+          : ({} as Record<string, unknown>);
+
+      const getField = (obj: Record<string, unknown>, path: string[]) => {
+        let cur: unknown = obj;
+        for (const p of path) {
+          if (cur && typeof cur === "object" && p in (cur as Record<string, unknown>)) {
+            cur = (cur as Record<string, unknown>)[p];
+          } else {
+            return undefined;
+          }
+        }
+        return cur;
+      };
+
       const incomingDue =
-        incoming.dueDate ?? incoming.invoice?.dueDate ?? incoming.data?.dueDate;
+        getField(incoming, ["dueDate"]) ?? getField(incoming, ["invoice", "dueDate"]) ?? getField(incoming, ["data", "dueDate"]);
       const incomingStart =
-        incoming.startDate ??
-        incoming.invoice?.startDate ??
-        incoming.data?.startDate;
+        getField(incoming, ["startDate"]) ?? getField(incoming, ["invoice", "startDate"]) ?? getField(incoming, ["data", "startDate"]);
       const incomingEnd =
-        incoming.endDate ?? incoming.invoice?.endDate ?? incoming.data?.endDate;
-      // debug to help trace why dueDate might be missing
-      // eslint-disable-next-line no-console
+        getField(incoming, ["endDate"]) ?? getField(incoming, ["invoice", "endDate"]) ?? getField(incoming, ["data", "endDate"]);
+
       console.debug("InvoiceModal: populating initialData", {
         incomingDue,
         incomingStart,
@@ -219,20 +229,18 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
         initialData,
       });
 
-      const converted = isoToDateString(incomingDue as string);
-      setDebugDueRaw(incomingDue as string | undefined);
-      setDebugDueLocal(converted);
+      const converted = isoToDateString(incomingDue as unknown);
 
       setFormData({
-        studentId: incoming.studentId || incoming.student?.id || 0,
-        feePlanId: incoming.feePlanId ?? incoming.feePlan?.id,
-        category: incoming.category || "",
-        notes: incoming.notes || "",
-        amount: incoming.amount || 0,
-        dueDate: converted || undefined,
-        startDate: incomingStart || undefined,
-        endDate: incomingEnd || undefined,
-        status: incoming.status || "PENDING",
+        studentId: (getField(incoming, ["studentId"]) as number) || (getField(incoming, ["student", "id"]) as number) || 0,
+        feePlanId: (getField(incoming, ["feePlanId"]) as number) ?? (getField(incoming, ["feePlan", "id"]) as number),
+        category: (getField(incoming, ["category"]) as string) || "",
+        notes: (getField(incoming, ["notes"]) as string) || "",
+        amount: (getField(incoming, ["amount"]) as number) || 0,
+        dueDate: (converted as string) || undefined,
+        startDate: (incomingStart as string) || undefined,
+        endDate: (incomingEnd as string) || undefined,
+        status: (getField(incoming, ["status"]) as InvoiceFormData["status"]) || "PENDING",
       });
     } else if (isOpen) {
       // Reset for create
@@ -291,7 +299,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
       if (success) {
         onClose();
       }
-    } catch (err) {
+    } catch (err: unknown) {
       setError("Failed to save invoice. Please try again.");
       console.error(err);
     } finally {
