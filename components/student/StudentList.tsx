@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
 import { Search, Trash2, Edit, Plus, ChevronDown } from "lucide-react";
 import StudentModal from "./AddModal";
 import { toast } from "react-toastify";
@@ -84,6 +85,8 @@ export default function StudentList() {
     limit: 10,
     pages: 1,
   });
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   // Fetch students and classes
   const fetchData = useCallback(
@@ -168,15 +171,23 @@ export default function StudentList() {
     setShowModal(false);
   };
 
-  // Delete student
+  // Delete student (opens confirmation modal)
   const handleDelete = async (id: number) => {
-    // if (!confirm('Are you sure you want to delete this student?')) return;
+    setSelectedId(id);
+    setConfirmOpen(true);
+  };
+
+  const performDelete = async () => {
+    if (selectedId == null) return;
     try {
-      await api.delete(`/students/${id}`);
+      await api.delete(`/students/${selectedId}`);
       toast.success("Student deleted successfully!");
       fetchData(currentPage, selectedClass, selectedGender, searchTerm); // Refresh list
     } catch {
       toast.error("Failed to delete student");
+    } finally {
+      setConfirmOpen(false);
+      setSelectedId(null);
     }
   };
 
@@ -280,6 +291,27 @@ export default function StudentList() {
             </div>
           </div>
         </div>
+
+        {/* Confirmation modal for deleting student */}
+        {(() => {
+          const selectedStudent = students.find((s) => s.id === selectedId) || null;
+          return (
+            <ConfirmationModel
+              isOpen={confirmOpen}
+              onClose={() => {
+                setConfirmOpen(false);
+                setSelectedId(null);
+              }}
+              onConfirm={performDelete}
+              title="Delete student"
+              message={selectedStudent ? `Delete ${selectedStudent.name}?` : "Delete this student?"}
+              description="This action cannot be undone."
+              confirmLabel="Delete"
+              cancelLabel="Cancel"
+              variant="danger"
+            />
+          );
+        })()}
 
         {/* Desktop Table View */}
         <div className="hidden lg:block overflow-x-auto">

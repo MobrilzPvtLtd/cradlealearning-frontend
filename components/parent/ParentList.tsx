@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Trash2, Edit } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
+import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
 import { toast } from "react-toastify";
 import 'react-toastify/dist/ReactToastify.css';
 import api from '@/utils/axiosApi';
@@ -71,6 +72,8 @@ export default function ParentList() {
   const [showModal, setShowModal] = useState(false);
   const [currentStudent, setCurrentStudent] = useState<Student | null>(null);
   const [currentParent, setCurrentParent] = useState<Parent | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -136,18 +139,24 @@ export default function ParentList() {
 
   };
 
-  const handleRemove = async (id: number) => {
-  
+  const handleRemove = (id: number) => {
+    // open confirmation modal
+    setSelectedId(id);
+    setConfirmOpen(true);
+  };
+
+  const performRemove = async () => {
+    if (selectedId == null) return;
     try {
-      await api.put(`/students/${id}`, { parentId: null });
+      await api.put(`/students/${selectedId}`, { parentId: null });
       toast.success("Parent removed successfully!");
-      
-       
-        setCurrentPage(1);
-        fetchStudents(1, searchTerm);
-   
+      setCurrentPage(1);
+      fetchStudents(1, searchTerm);
     } catch (error: unknown) {
       toast.error("Failed to remove parent");
+    } finally {
+      setConfirmOpen(false);
+      setSelectedId(null);
     }
   };
 
@@ -181,6 +190,26 @@ export default function ParentList() {
           }}
         />
       )}
+      {/* Confirmation modal for removing parent */}
+      {(() => {
+        const selectedStudent = students.find((s) => s.id === selectedId) || null;
+        return (
+          <ConfirmationModel
+            isOpen={confirmOpen}
+            onClose={() => {
+              setConfirmOpen(false);
+              setSelectedId(null);
+            }}
+            onConfirm={performRemove}
+            title="Remove parent"
+            message={selectedStudent ? `Remove parent for ${selectedStudent.name}?` : 'Remove parent?'}
+            description="This will unlink the parent from the student."
+            confirmLabel="Remove"
+            cancelLabel="Cancel"
+            variant="danger"
+          />
+        );
+      })()}
     
       <div className="bg-white rounded-lg shadow-sm">
         {/* Header */}

@@ -172,7 +172,9 @@ export default function Invoices() {
   const handleEditClick = async (invoice: Invoice) => {
     try {
       const res = await api.get(`/invoices/${invoice.id}`);
-      setEditInvoice(res.data);
+      // API may return the invoice under `data` or directly in `res.data`.
+      const invoicePayload = res.data?.data ?? res.data;
+      setEditInvoice(invoicePayload);
     } catch (err) {
       setError("Failed to load invoice details. Please try again.");
       console.error(err);
@@ -293,6 +295,9 @@ export default function Invoices() {
                   Student Name
                 </th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
+                  Class
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
                   Category
                 </th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">
@@ -318,6 +323,9 @@ export default function Invoices() {
                   <tr key={invoice.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-4 text-sm text-gray-900">
                       {invoice.student.name}
+                    </td>
+                    <td className="px-4 py-4 text-sm text-gray-900">
+                      {invoice.student.class?.name ?? 'N/A'}
                     </td>
                     <td className="px-4 py-4 text-sm text-gray-900">
                       {invoice.category || invoice.feePlan?.category || 'N/A'}
@@ -350,7 +358,7 @@ export default function Invoices() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-gray-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
                     No invoices found for this status.
                   </td>
                 </tr>
@@ -365,13 +373,22 @@ export default function Invoices() {
             <div key={invoice.id} className="p-4 hover:bg-gray-50 transition-colors">
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium text-gray-900 mb-2">
-                  {invoice.student.name}
+                  {invoice.student.name}{' '}
+                  {invoice.student.class?.name ? (
+                    <span className="text-gray-500">({invoice.student.class.name})</span>
+                  ) : null}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                   <div>
                     <span className="text-gray-500">Category</span>
                     <span className="ml-1 text-gray-900 block">
                       {invoice.category || invoice.feePlan?.category || 'N/A'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-500">Class</span>
+                    <span className="ml-1 text-gray-900 block">
+                      {invoice.student.class?.name ?? 'N/A'}
                     </span>
                   </div>
                   <div>

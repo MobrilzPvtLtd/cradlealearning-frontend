@@ -28,45 +28,112 @@ interface InvoiceFormData {
   category?: string;
   notes?: string;
   amount: number;
-  dueDate: string;
-  startDate: string;
-  endDate: string;
+  dueDate?: string;
+  startDate?: string;
+  endDate?: string;
   status: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED";
 }
 
 interface InvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: { invoice: InvoiceFormData; id?: number }) => Promise<boolean>;
+  onSubmit: (data: {
+    invoice: InvoiceFormData;
+    id?: number;
+  }) => Promise<boolean>;
   initialData?: Partial<InvoiceFormData> & { id?: number };
   isEdit: boolean;
 }
 
-const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, initialData, isEdit }) => {
+const categoryOptions = ["Tuition", "Activity", "Transport", "Other"] as const;
+
+const InvoiceModal: React.FC<InvoiceModalProps> = ({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialData,
+  isEdit,
+}) => {
   const [formData, setFormData] = useState<InvoiceFormData>({
     studentId: 0,
     amount: 0,
-    dueDate: "",
-    startDate: "",
-    endDate: "",
+    dueDate: undefined,
+    startDate: undefined,
+    endDate: undefined,
     status: "PENDING",
     feePlanId: undefined,
     category: "",
     notes: "",
   });
   const [students, setStudents] = useState<Student[]>([]);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [studentLoading, setStudentLoading] = useState(true);
   const [feePlanLoading, setFeePlanLoading] = useState(true);
+  const [debugDueRaw, setDebugDueRaw] = useState<string | undefined>(undefined);
+  const [debugDueLocal, setDebugDueLocal] = useState<string | undefined>(
+    undefined
+  );
+
+  // Helpers to convert between ISO date-time and date-only (YYYY-MM-DD) for the <input type="date">
+  const isoToDateString = (iso?: any) => {
+    if (!iso) return undefined;
+    try {
+      // Accept strings like 2025-11-01T00:00:00.000Z or already 'YYYY-MM-DD'
+      if (typeof iso === "string") {
+        // If already in YYYY-MM-DD format return as-is
+        if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+        // If ISO datetime, extract the date portion
+        const m = iso.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (m) return m[1];
+      }
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return undefined;
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const mm = pad(d.getMonth() + 1);
+      const dd = pad(d.getDate());
+      return `${yyyy}-${mm}-${dd}`;
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn("isoToDateString failed to parse", iso, err);
+      return undefined;
+    }
+  };
+
+  const localToISOString = (local?: string) => {
+    if (!local) return undefined;
+    try {
+      // local is expected to be YYYY-MM-DD (date input). Convert to ISO at UTC midnight.
+      if (/^\d{4}-\d{2}-\d{2}$/.test(local)) {
+        // Use explicit UTC midnight to avoid timezone inconsistencies
+        return new Date(local + "T00:00:00.000Z").toISOString();
+      }
+      const d = new Date(local);
+      if (isNaN(d.getTime())) return undefined;
+      return d.toISOString();
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn("localToISOString failed to parse", local, err);
+      return undefined;
+    }
+  };
 
   // Fetch students and fee plans on mount
   useEffect(() => {
     const fetchData = async () => {
       try {
         setStudentLoading(true);
-        const studentRes = await api.get("/students"); // Assuming /students endpoint exists
+        // initial load: fetch a small page of active students
+        const params = new URLSearchParams({
+          page: "1",
+          limit: "10",
+          status: "ACTIVE",
+        });
+        const studentRes = await api.get(`/students?${params.toString()}`);
         setStudents(studentRes.data.data || studentRes.data || []);
 
         setFeePlanLoading(true);
@@ -85,28 +152,96 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
     }
   }, [isOpen]);
 
+  // Debounced search for students (create mode or when student field enabled)
+  useEffect(() => {
+    if (!isOpen) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setStudentLoading(true);
+        const params = new URLSearchParams({
+          page: "1",
+          limit: "10",
+          status: "ACTIVE",
+        });
+        if (studentSearch) params.append("search", studentSearch);
+        const res = await api.get(`/students?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        setStudents(res.data?.data || res.data || []);
+      } catch (err) {
+        if ((err as any)?.name === "AbortError") return;
+        console.error("Failed to search students", err);
+      } finally {
+        setStudentLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [studentSearch, isOpen]);
+
+  // close dropdown on outside click
+  const studentDropdownRef = React.useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (!studentDropdownRef.current) return;
+      if (!(e.target instanceof Node)) return;
+      if (!studentDropdownRef.current.contains(e.target)) {
+        setStudentDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
   // Populate form with initial data on edit
   useEffect(() => {
     if (isOpen && initialData) {
+      // Defensive: initialData may be the invoice object or wrapped in different shapes
+      const incoming: any = initialData as any;
+      const incomingDue =
+        incoming.dueDate ?? incoming.invoice?.dueDate ?? incoming.data?.dueDate;
+      const incomingStart =
+        incoming.startDate ??
+        incoming.invoice?.startDate ??
+        incoming.data?.startDate;
+      const incomingEnd =
+        incoming.endDate ?? incoming.invoice?.endDate ?? incoming.data?.endDate;
+      // debug to help trace why dueDate might be missing
+      // eslint-disable-next-line no-console
+      console.debug("InvoiceModal: populating initialData", {
+        incomingDue,
+        incomingStart,
+        incomingEnd,
+        initialData,
+      });
+
+      const converted = isoToDateString(incomingDue as string);
+      setDebugDueRaw(incomingDue as string | undefined);
+      setDebugDueLocal(converted);
+
       setFormData({
-        studentId: initialData.studentId || 0,
-        feePlanId: initialData.feePlanId,
-        category: initialData.category || "",
-        notes: initialData.notes || "",
-        amount: initialData.amount || 0,
-        dueDate: initialData.dueDate || "",
-        startDate: initialData.startDate || "",
-        endDate: initialData.endDate || "",
-        status: initialData.status || "PENDING",
+        studentId: incoming.studentId || incoming.student?.id || 0,
+        feePlanId: incoming.feePlanId ?? incoming.feePlan?.id,
+        category: incoming.category || "",
+        notes: incoming.notes || "",
+        amount: incoming.amount || 0,
+        dueDate: converted || undefined,
+        startDate: incomingStart || undefined,
+        endDate: incomingEnd || undefined,
+        status: incoming.status || "PENDING",
       });
     } else if (isOpen) {
       // Reset for create
       setFormData({
         studentId: 0,
         amount: 0,
-        dueDate: "",
-        startDate: "",
-        endDate: "",
+        dueDate: undefined,
+        startDate: undefined,
+        endDate: undefined,
         status: "PENDING",
         feePlanId: undefined,
         category: "",
@@ -130,16 +265,26 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
         setError("Amount must be greater than 0.");
         return;
       }
-      if (!formData.dueDate || !formData.startDate || !formData.endDate) {
-        setError("Please fill in all date fields.");
-        return;
+
+      // Build payload and normalize date to ISO if provided.
+      const invoicePayload: Partial<InvoiceFormData & { id?: number }> = {
+        ...formData,
+        id: initialData?.id,
+      };
+
+      // Convert local `datetime-local` value to ISO if present
+      if (invoicePayload.dueDate) {
+        const iso = localToISOString(invoicePayload.dueDate);
+        if (iso) invoicePayload.dueDate = iso;
       }
 
+      if (!invoicePayload.dueDate) delete invoicePayload.dueDate;
+      if (!invoicePayload.startDate) delete invoicePayload.startDate;
+      if (!invoicePayload.endDate) delete invoicePayload.endDate;
+      if (invoicePayload.feePlanId === 0) delete invoicePayload.feePlanId;
+
       const submitData = {
-        invoice: {
-          ...formData,
-          id: initialData?.id,
-        },
+        invoice: invoicePayload as InvoiceFormData & { id?: number },
       };
 
       const success = await onSubmit(submitData);
@@ -154,11 +299,18 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: name.includes("Id") || name === "amount" || name === "status" ? parseFloat(value) || parseInt(value) || value : value,
+      [name]:
+        name.includes("Id") || name === "amount" || name === "status"
+          ? parseFloat(value) || parseInt(value) || value
+          : value,
     }));
   };
 
@@ -172,52 +324,96 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
           <h2 className="text-xl font-semibold text-gray-900">
             {isEdit ? "Edit Invoice" : "Create Invoice"}
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded">{error}</div>}
+          {error && (
+            <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+              {error}
+            </div>
+          )}
 
           {/* Student Select */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+            <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
               <FileText className="w-4 h-4" />
               Student *
             </label>
-            {studentLoading ? (
-              <div className="flex items-center justify-center p-3 text-gray-500">Loading students...</div>
+            {studentLoading && students.length === 0 ? (
+              <div className="flex items-center justify-center p-3 text-gray-500">
+                Loading students...
+              </div>
             ) : (
-              <select
-                name="studentId"
-                value={formData.studentId}
-                onChange={handleChange}
-                required
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                disabled={isEdit} // Optional: lock student on edit
-              >
-                <option value={0}>Select a student</option>
-                {students
-                  .filter((s) => s.status === "ACTIVE")
-                  .map((student) => (
-                    <option key={student.id} value={student.id}>
-                      {student.name} ({student.class.name})
-                    </option>
-                  ))}
-              </select>
+              <div className="relative" ref={studentDropdownRef}>
+                <input
+                  type="text"
+                  placeholder="Search student..."
+                  value={
+                    studentSearch ||
+                    (students.find((s) => s.id === formData.studentId)?.name ??
+                      "")
+                  }
+                  onChange={(e) => {
+                    setStudentSearch(e.target.value);
+                    setStudentDropdownOpen(true);
+                  }}
+                  onFocus={() => setStudentDropdownOpen(true)}
+                  disabled={isEdit}
+                  className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+
+                {studentDropdownOpen && (
+                  <ul className="absolute z-40 mt-1 w-full bg-white border border-gray-200 rounded shadow max-h-56 overflow-auto">
+                    {students.length === 0 ? (
+                      <li className="p-2 text-sm text-gray-500">
+                        No students found
+                      </li>
+                    ) : (
+                      students
+                        .filter((s) => s.status === "ACTIVE")
+                        .map((student) => (
+                          <li
+                            key={student.id}
+                            onClick={() => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                studentId: student.id,
+                              }));
+                              setStudentSearch(student.name);
+                              setStudentDropdownOpen(false);
+                            }}
+                            className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm"
+                          >
+                            {student.name}{" "}
+                            <span className="text-xs text-gray-500">
+                              ({student.class.name})
+                            </span>
+                          </li>
+                        ))
+                    )}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
 
           {/* Fee Plan Select */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+            <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
               <FileText className="w-4 h-4" />
               Fee Plan (Optional)
             </label>
             {feePlanLoading ? (
-              <div className="flex items-center justify-center p-3 text-gray-500">Loading fee plans...</div>
+              <div className="flex items-center justify-center p-3 text-gray-500">
+                Loading fee plans...
+              </div>
             ) : (
               <select
                 name="feePlanId"
@@ -237,107 +433,85 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
             )}
           </div>
 
-          {/* Category */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-              <FileText className="w-4 h-4" />
-              Category
-            </label>
-            <input
-              type="text"
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="e.g., Tuition Fee"
-            />
-          </div>
-
-          {/* Amount */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-              <DollarSign className="w-4 h-4" />
-              Amount *
-            </label>
-            <input
-              type="number"
-              name="amount"
-              value={formData.amount}
-              onChange={handleChange}
-              required
-              min="0.01"
-              step="0.01"
-              className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="0.00"
-            />
-          </div>
-
-          {/* Dates */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Category */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                Start Date *
+              <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
+                <FileText className="w-4 h-4" />
+                Category
               </label>
-              <input
-                type="date"
-                name="startDate"
-                value={formData.startDate}
+              <select
+                name="category"
+                value={formData.category || ""}
                 onChange={handleChange}
-                required
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+                className="w-full p-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select category</option>
+                {categoryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
             </div>
+            {/* Due Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+              <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
                 <Calendar className="w-4 h-4" />
-                End Date *
-              </label>
-              <input
-                type="date"
-                name="endDate"
-                value={formData.endDate}
-                onChange={handleChange}
-                required
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                Due Date *
+                Due Date
               </label>
               <input
                 type="date"
                 name="dueDate"
-                value={formData.dueDate}
+                value={formData.dueDate ?? ""}
                 onChange={handleChange}
-                required
-                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full p-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Select due date"
               />
             </div>
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Amount */}
+            <div>
+              <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
+                <DollarSign className="w-4 h-4" />
+                Amount *
+              </label>
+              <input
+                type="number"
+                name="amount"
+                value={formData.amount}
+                onChange={handleChange}
+                required
+                min="0.01"
+                step="0.01"
+                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="0.00"
+              />
+            </div>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status *</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              required
-              className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="PENDING">Pending</option>
-              <option value="PAID">Paid</option>
-              <option value="OVERDUE">Overdue</option>
-              <option value="CANCELLED">Cancelled</option>
-            </select>
+            {/* Status */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Status *
+              </label>
+              <select
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                required
+                className="w-full px-2 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="PENDING">Pending</option>
+                <option value="PAID">Paid</option>
+                <option value="OVERDUE">Overdue</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
           </div>
-
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1">
+            <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
               <FileText className="w-4 h-4" />
               Notes
             </label>
@@ -345,7 +519,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, onSubmit, 
               name="notes"
               value={formData.notes}
               onChange={handleChange}
-              rows={3}
+              rows={2}
               className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="Additional notes..."
             />

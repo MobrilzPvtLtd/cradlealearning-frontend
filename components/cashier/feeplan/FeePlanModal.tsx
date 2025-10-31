@@ -192,11 +192,10 @@ export default function FeePlanModal({
 
   // Handle search and class filter - only for create mode (edit filters client-side)
   useEffect(() => {
-    if (
-      currentStep === 1 &&
-      !isEdit &&
-      (searchTerm || selectedClass !== null)
-    ) {
+    // Trigger a new fetch whenever the filters change in create mode.
+    // We intentionally fetch even when `selectedClass` becomes `null` (All Classes)
+    // so switching from a specific class back to All Classes will reload without a classId.
+    if (currentStep === 1 && !isEdit) {
       setCurrentPage(1);
       setStudents([]);
       setHasMore(true);
@@ -408,7 +407,6 @@ export default function FeePlanModal({
                     )
                   }
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  disabled={isEdit}
                 >
                   <option value="">All Classes</option>
                   {classes.map((cls) => (
@@ -426,7 +424,6 @@ export default function FeePlanModal({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  disabled={isEdit}
                 />
               </div>
             </div>

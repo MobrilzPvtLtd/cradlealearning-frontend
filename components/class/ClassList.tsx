@@ -273,8 +273,10 @@ export default function ClassList() {
         <div className="lg:hidden divide-y divide-gray-200">
           {
             loader ? (
-               <tr> 
-                    <Loader /> 
+               <tr>
+                  <td colSpan={7} className="py-8 text-center">
+                    <Loader />
+                  </td>
                 </tr>
             ):
           
