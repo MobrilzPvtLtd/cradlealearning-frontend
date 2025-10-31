@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
 import { Search, Trash2, Edit, Plus } from 'lucide-react';
 import ClassModal from './ClassModal';
 import { toast } from 'react-toastify';
@@ -12,6 +13,7 @@ interface Class {
   id: number;
   name: string;
   details?: string | null; // ✅ Added
+  studentCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,6 +55,8 @@ export default function ClassList() {
   const [showModal, setShowModal] = useState(false);
   const [editClass, setEditClass] = useState<Class | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   // Fetch classes
   const fetchClasses = useCallback(async (page = 1, search = '') => {
@@ -112,13 +116,23 @@ export default function ClassList() {
 
   // Delete class
   const handleDelete = async (id: number) => {
-    // if (!confirm('Are you sure you want to delete this class?')) return;
+    // kept for backwards compatibility; opens confirm by default
+    setSelectedId(id);
+    setConfirmOpen(true);
+  };
+
+  const performDelete = async () => {
+    if (selectedId == null) return;
     try {
-      await api.delete(`/classes/${id}`);
+      await api.delete(`/classes/${selectedId}`);
       toast.success("Class deleted successfully!");
-      fetchClasses(meta.page, debouncedSearch); // Refresh list
+      // refresh current page
+      fetchClasses(meta.page, debouncedSearch);
     } catch {
       toast.error("Failed to delete class");
+    } finally {
+      setConfirmOpen(false);
+      setSelectedId(null);
     }
   };
 
@@ -231,14 +245,36 @@ export default function ClassList() {
           </table>
         </div>
 
+        {/* Confirmation modal for delete */}
+        {(() => {
+          const selectedClass = classes.find((c) => c.id === selectedId) || null;
+          const disabled = !!selectedClass && (selectedClass.studentCount ?? 0) > 0;
+          return (
+            <ConfirmationModel
+              isOpen={confirmOpen}
+              onClose={() => {
+                setConfirmOpen(false);
+                setSelectedId(null);
+              }}
+              onConfirm={performDelete}
+              title="Delete class"
+              message="Are you sure you want to delete this class?"
+              description="This action cannot be undone."
+              confirmLabel="Delete"
+              cancelLabel="Cancel"
+              variant="danger"
+              confirmDisabled={disabled}
+              disabledMessage={disabled ? `Cannot delete class with ${selectedClass?.studentCount} student(s)` : undefined}
+            />
+          );
+        })()}
+
         {/* Mobile View */}
         <div className="lg:hidden divide-y divide-gray-200">
           {
             loader ? (
-               <tr>
-                  <td colSpan={7} className="py-8 text-center">
-                    <Loader />
-                  </td>
+               <tr> 
+                    <Loader /> 
                 </tr>
             ):
           
