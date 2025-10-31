@@ -1,22 +1,36 @@
+"use client"
 import { BookOpenText, UserRoundPen, Users, UserStar } from 'lucide-react'
 import React from 'react'
 
-function CardDetails() {
+interface Stats {
+  cashiers?: number
+  parents?: number
+  students?: number
+  classes?: number
+}
+
+interface CardDetailsProps {
+  stats?: Stats | null
+  loading?: boolean
+  error?: string | null
+}
+
+function CardDetails({ stats, loading, error }: CardDetailsProps) {
+  console.log('Stats in CardDetails:', stats, loading, error);
   return (
  <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 md:gap-6">
       {/* <!-- Metric Item Start --> */}
       <div className="rounded-2xl border border-gray-200 bg-green-100 p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
         <div className="flex items-center justify-center w-12 h-12 bg-white rounded-xl dark:bg-gray-800">
           <UserRoundPen className="text-gray-800 dark:text-white/90" />
-        </div>
-
+        </div>       
         <div className="flex items-end justify-between mt-5">
         
             <span className=" text-gray-500 dark:text-gray-400 text-xl">
             Cashier
             </span>
             <h4 className="mt-2 font-semibold text-gray-500 text-title-sm dark:text-white/90">
-              82
+              {loading ? '...' : stats?.cashiers ?? 0}
             </h4>
           
         </div>
@@ -33,7 +47,7 @@ function CardDetails() {
            Parents
             </span>
             <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              3
+              {loading ? '...' : stats?.parents ?? 0}
             </h4>
          
         </div>
@@ -50,7 +64,7 @@ function CardDetails() {
               Students
             </span>
             <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              78
+              {loading ? '...' : stats?.students ?? 0}
             </h4>
          
          
@@ -69,7 +83,7 @@ function CardDetails() {
               Class
             </span>
             <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              5
+              {loading ? '...' : stats?.classes ?? 0}
             </h4>
          
 

@@ -1,43 +1,123 @@
+"use client";
+
 import BarChart from '@/components/dashboard/BarChart';
 import CardDetails from '@/components/dashboard/CardDetails';
 import DoughnutChart from '@/components/dashboard/DoughnutChart';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import api from '@/utils/axiosApi';
 
 function Page() {
+  const [stats, setStats] = useState<any | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [invoiceChart, setInvoiceChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
+  const [paymentsChart, setPaymentsChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
+  const [transactionsChart, setTransactionsChart] = useState<{ labels: string[]; data: number[] }>({ labels: ['A','B','C'], data: [10,20,30] });
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        const res = await api.get('/stats/totals');
+        const data = res.data?.data ?? res.data ?? null;
+        if (mounted) setStats(data);
+      } catch (err) {
+        console.error('Failed to load stats', err);
+        if (mounted) setError('Failed to load stats');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    fetchStats();
+    // fetch all chart breakdowns with a single call
+    const fetchCharts = async () => {
+      try {
+        const res = await api.get('/stats');
+        const payload = res.data?.data ?? res.data ?? res;
+
+        const toChart = (obj: any) => {
+          if (!obj) return { labels: ['A','B','C'], data: [10, 20, 30] };
+          // If object has a byStatus breakdown (common for invoices)
+          if (obj.byStatus && typeof obj.byStatus === 'object') {
+            const labels = Object.keys(obj.byStatus);
+            const data = labels.map((k) => Number(obj.byStatus[k] ?? 0));
+            return { labels, data };
+          }
+          // labels/data structure
+          if (Array.isArray(obj.labels) && Array.isArray(obj.data)) return { labels: obj.labels, data: obj.data };
+          // payments object with count/total
+          if (typeof obj.count === 'number' || typeof obj.total === 'number') {
+            const labels = [] as string[];
+            const data = [] as number[];
+            if (typeof obj.count === 'number') {
+              labels.push('Count');
+              data.push(obj.count);
+            }
+            if (typeof obj.total === 'number') {
+              labels.push('Total');
+              data.push(obj.total);
+            }
+            return { labels: labels.length ? labels : ['A','B'], data: data.length ? data : [0,0] };
+          }
+          // object map
+          if (typeof obj === 'object' && !Array.isArray(obj)) {
+            const labels = Object.keys(obj);
+            const data = labels.map((k) => Number(obj[k] ?? 0));
+            return { labels, data };
+          }
+          // array of numbers
+          if (Array.isArray(obj) && obj.every((v: any) => typeof v === 'number')) {
+            return { labels: obj.map((_: any, i: number) => `Bucket ${i + 1}`), data: obj };
+          }
+          return { labels: ['A','B','C'], data: [10, 20, 30] };
+        };
+
+        // Try common property names
+        const invoiceObj = payload?.invoices ?? payload?.invoice ?? payload?.invoiceBreakdown ?? payload?.invoicesBreakdown ?? null;
+        const paymentsObj = payload?.payments ?? payload?.paymentBreakdown ?? payload?.paymentsBreakdown ?? null;
+        const transactionsObj = payload?.transactions ?? payload?.transactionBreakdown ?? payload?.transactionsBreakdown ?? null;
+
+        setInvoiceChart(toChart(invoiceObj));
+        setPaymentsChart(toChart(paymentsObj));
+        setTransactionsChart(toChart(transactionsObj));
+      } catch (err) {
+        console.warn('chart fetch failed', err);
+        // keep defaults
+      }
+    };
+    fetchCharts();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const data = [10, 20, 30];
   const labels = ['Red', 'Blue', 'Yellow'];
   return (
     
     <>
-    <CardDetails/>
-    <div className='grid grid-cols-1 md:grid-cols-3 gap-4  items-center py-8'>
+    <CardDetails stats={stats} loading={loading} error={error} />
+    <div className='grid grid-cols-1 md:grid-cols-2 gap-4  items-center py-8'>
       <div className='bg-white'>
         <h2 className='font-semibold text-lg text-gray-800 px-4 pt-4'>Invoices</h2>
         <DoughnutChart
-        data={data}
-        labels={labels}
-        title="Sample Doughnut Chart"
-        />
-      </div>
-      <div className='bg-white'>
-        <h2 className='font-semibold text-lg text-gray-800 px-4 pt-4'>Payments</h2>
-        <DoughnutChart
-        data={data}
-        labels={labels}
-        title="Sample Doughnut Chart"
+          data={invoiceChart.data}
+          labels={invoiceChart.labels}
+          title="Invoices"
         />
       </div>
       <div className='bg-white'>
         <h2 className='font-semibold text-lg text-gray-800 px-4 pt-4'>Transaction</h2>
         <DoughnutChart
-        data={data}
-        labels={labels}
-        title="Sample Doughnut Chart"
+          data={paymentsChart.data}
+          labels={paymentsChart.labels}
+          title="Transactions"
         />
-      </div>
+      </div> 
 
     </div>
-    <BarChart/>
+    {/* <BarChart/> */}
     </>
   );
 }

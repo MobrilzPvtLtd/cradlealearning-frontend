@@ -12,7 +12,13 @@ interface DoughnutChartProps {
 const DoughnutChart: React.FC<DoughnutChartProps> = ({
   data,
   labels,
-  backgroundColors = ['rgba(255, 99, 132, 0.6)', 'rgba(54, 162, 235, 0.6)', 'rgba(255, 206, 86, 0.6)'],
+  // default 4-color palette
+  backgroundColors = [
+    'rgba(59,130,246,0.8)', // blue
+    'rgba(16,185,129,0.8)', // green
+    'rgba(234,88,12,0.8)',  // orange
+    'rgba(239,68,68,0.8)', // red
+  ],
   title = 'Doughnut Chart',
 }) => {
   const chartRef = useRef<HTMLCanvasElement | null>(null);
@@ -32,8 +38,10 @@ const DoughnutChart: React.FC<DoughnutChartProps> = ({
           labels: labels,
           datasets: [{
             data: data,
-            backgroundColor: backgroundColors,
-            borderColor: ['#fff'],
+            // Ensure we use a 4-color palette: repeat palette if there are more slices
+            backgroundColor: data.map((_, i) => backgroundColors[i % backgroundColors.length]),
+            // white border for each slice
+            borderColor: data.map(() => '#ffffff'),
             borderWidth: 2,
             hoverOffset: 20,
             borderAlign: 'center',
