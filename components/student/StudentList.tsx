@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
+import Link from 'next/link';
 import { Search, Trash2, Edit, Plus, ChevronDown } from "lucide-react";
 import StudentModal from "./AddModal";
 import { toast } from "react-toastify";
@@ -366,7 +367,9 @@ export default function StudentList() {
                         </div>
                         <div>
                           <div className="text-sm font-medium text-gray-900">
-                            {student?.name}
+                            <Link href={`/student/${student.id}`} className="hover:underline">
+                              {student?.name}
+                            </Link>
                           </div>
                         </div>
                       </div>
@@ -446,7 +449,9 @@ export default function StudentList() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-gray-900 truncate">
-                        {student.name}
+                        <Link href={`/student/${student.id}`} className="hover:underline">
+                          {student.name}
+                        </Link>
                       </div>
                     </div>
                   </div>

@@ -119,7 +119,7 @@ const AppSidebar: React.FC = () => {
 
   useEffect(() => {
     const getRole = cookies.get("user")
-    setUserRole(getRole.role || null);
+    setUserRole(getRole?.role || null);
   }, []);
   
   const navItems = userRole === "SUPER_ADMIN" ? superadminNavItems : cashierNavItems;
