@@ -1,9 +1,11 @@
 import ResetPassword from '@/components/resetpassword/ResetPassword'
-import React from 'react'
+import React, { Suspense } from 'react'
 
 function page() {
   return (
-    <ResetPassword/>
+    <Suspense fallback={<div>Loading...</div>}>
+      <ResetPassword/>
+    </Suspense>
   )
 }
 
