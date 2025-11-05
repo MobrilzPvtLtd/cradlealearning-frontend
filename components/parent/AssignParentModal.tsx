@@ -40,6 +40,7 @@ export default function AssignParentModal({
   const [activeTab, setActiveTab] = useState<"add" | "search">("search");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchedParents, setSearchedParents] = useState<Parent[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [addForm, setAddForm] = useState({
     name: "",
     email: "",
@@ -107,6 +108,7 @@ export default function AssignParentModal({
   };
 
   const handleSelectParent = async (parentId: number) => {
+    setIsSubmitting(true);
     try {
       await api.post(`/students/${studentId}/assign-parent`, { parentId });
       toast.success("Parent assigned successfully!");
@@ -114,6 +116,8 @@ export default function AssignParentModal({
       onClose();
     } catch (error: unknown) {
       toast.error("Failed to assign parent");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -132,6 +136,7 @@ export default function AssignParentModal({
       toast.error("Address must be between 5 and 200 characters if provided");
       return;
     }
+    setIsSubmitting(true);
     try {
       await api.post(`/students/${studentId}/assign-parent`, {
         name,
@@ -155,6 +160,8 @@ export default function AssignParentModal({
         ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
         : "Failed to create parent";
       toast.error(errMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -170,6 +177,7 @@ export default function AssignParentModal({
       toast.error("Address must be between 5 and 200 characters if provided");
       return;
     }
+    setIsSubmitting(true);
     try {
       await api.put(`/users/${currentParent.userId}`, {
         name,
@@ -185,6 +193,8 @@ export default function AssignParentModal({
         ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
         : "Failed to update parent";
       toast.error(errMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -281,9 +291,10 @@ export default function AssignParentModal({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isSubmitting}
               >
-                Update
+                {isSubmitting ? 'Updating...' : 'Update'}
               </button>
             </div>
           </form>
@@ -346,10 +357,11 @@ export default function AssignParentModal({
                           <div className="text-sm text-gray-600">{p.address}</div>
                         )}
                         <button
-                          className="mt-2 w-full px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+                          className="mt-2 w-full px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           onClick={() => handleSelectParent(p.id)}
+                          disabled={isSubmitting}
                         >
-                          Select
+                          {isSubmitting ? 'Loading...' : 'Select'}
                         </button>
                       </div>
                     ))}
@@ -404,7 +416,7 @@ export default function AssignParentModal({
                   </label>
                   <input
                     name="password"
-                    type="password"
+                    type="text"
                     placeholder="Password"
                     value={addForm.password}
                     onChange={handleAddChange}
@@ -450,9 +462,10 @@ export default function AssignParentModal({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={isSubmitting}
                   >
-                    Create & Assign
+                    {isSubmitting ? 'Creating...' : 'Create & Assign'}
                   </button>
                 </div>
               </form>
