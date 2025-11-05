@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Cookies from "universal-cookie";
@@ -22,6 +22,21 @@ const LoginPage: React.FC = () => {
   const router = useRouter();
   const cookies = new Cookies();
   const { setUser, user: ctxUser } = useUser();
+
+  // If user is already authenticated (has auth cookie and user data),
+  // redirect away from the login page to the dashboard.
+  useEffect(() => {
+    try {
+      const token = cookies.get("authToken");
+      if (token && ctxUser) {
+        router.replace("/dashboard");
+      }
+    } catch (err) {
+      // ignore any cookie-read errors; don't block the UI
+      /* no-op */
+    }
+    // run on mount and when ctxUser changes
+  }, [ctxUser]);
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};

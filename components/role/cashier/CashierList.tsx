@@ -8,6 +8,7 @@ import "react-toastify/dist/ReactToastify.css";
 import api from "@/utils/axiosApi";
 import { AxiosError } from "axios";
 import Loader from "@/components/common/Loader";
+import ConfirmationModel from "@/components/ui/model/ConfirmationModel";
 
 interface Cashier {
   id: string;
@@ -77,6 +78,8 @@ export default function CashierList() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const limit = 10;
 
   const fetchData = async (page: number, search: string = "") => {
@@ -175,15 +178,14 @@ export default function CashierList() {
     try {
       await api.delete(`/users/${id}`);
       toast.success("Delete Successful");
-      setTimeout(() => {
-        setCurrentPage(1);
-        fetchData(1, searchTerm);
-      }, 1000); // 500ms is usually enough
+      setCurrentPage(1);
+      fetchData(1, searchTerm);
     } catch (error: unknown) {
       const axiosError = error as AxiosError<ApiError>;
       toast.error(
         axiosError.response?.data?.error || "Failed to delete cashier"
       );
+      throw error; // re-throw to let confirmation modal handle
     }
   };
 
@@ -214,6 +216,21 @@ export default function CashierList() {
             }
           />
         )}
+        <ConfirmationModel
+          isOpen={showDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          onConfirm={async () => {
+            if (deleteId) {
+              await handleDelete(deleteId);
+              setShowDeleteConfirm(false);
+              setDeleteId(null);
+            }
+          }}
+          title="Delete Cashier"
+          message="Are you sure you want to delete this cashier? This action cannot be undone."
+          confirmLabel="Delete"
+          variant="danger"
+        />
         <div className="bg-white rounded-lg shadow-sm">
           {/* Header */}
           <div className="p-4 md:p-6 border-b border-gray-200">
@@ -314,7 +331,10 @@ export default function CashierList() {
                         />
                         <Trash2
                           className="w-5 h-5 text-red-600 hover:cursor-pointer hover:text-red-700"
-                          onClick={() => handleDelete(cashier.id)}
+                          onClick={() => {
+                            setDeleteId(cashier.id);
+                            setShowDeleteConfirm(true);
+                          }}
                         />
                       </td>
                     </tr>
@@ -383,7 +403,10 @@ export default function CashierList() {
                       <div className="flex items-center justify-end mb-3">
                         <button
                           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                          onClick={() => handleDelete(cashier.id)}
+                          onClick={() => {
+                            setDeleteId(cashier.id);
+                            setShowDeleteConfirm(true);
+                          }}
                         >
                           <Trash2 className="w-5 h-5 text-gray-600" />
                         </button>

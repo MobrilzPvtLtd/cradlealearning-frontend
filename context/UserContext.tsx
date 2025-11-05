@@ -43,7 +43,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setUserState(u);
     try {
       if (u) {
-        cookies.set('user', u, { path: '/' });
+        cookies.set('user', u, { path: '/', expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) });
       } else {
         cookies.remove('user', { path: '/' });
       }
@@ -57,7 +57,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setUserState((prev) => {
       const updated = { ...(prev || {}), ...data } as User;
       try {
-        cookies.set('user', updated, { path: '/' });
+        cookies.set('user', updated, { path: '/', expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) });
       } catch (err) {
         console.error('Failed to persist user to cookie', err);
       }
@@ -70,16 +70,23 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setUserData({ logoUrl });
   };
 
-  // Effect to load user data from cookie on component mount
+  // Effect to load user data from cookie on component mount, but only if authenticated
   useEffect(() => {
     try {
-      const userData = cookies.get('user');
-      if (userData) {
-        // assume cookie contains the parsed object already
-        setUserState(userData as User);
+      const token = cookies.get('authToken');
+      if (token) {
+        const userData = cookies.get('user');
+        if (userData) {
+          // assume cookie contains the parsed object already
+          setUserState(userData as User);
+        }
+      } else {
+        // no auth token, clear any stale user data
+        setUserState(null);
+        cookies.remove('user', { path: '/' });
       }
     } catch (error) {
-      console.error('Error reading user cookie:', error);
+      console.error('Error reading cookies:', error);
       setUserState(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

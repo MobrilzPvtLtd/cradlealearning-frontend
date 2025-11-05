@@ -9,7 +9,7 @@ interface Props {
     phone: string;
     address: string;
     password?: string;
-  }) => void;
+  }) => Promise<void>;
   initialData?: {
     id?: string;
     name: string;
@@ -28,6 +28,14 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
     password: '',
     address: '',
   });
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+
+  const validatePassword = (password: string) => {
+    // At least one uppercase, one lowercase, one number, one special character, min 8 chars
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    return regex.test(password);
+  };
 
   useEffect(() => {
     if (initialData) {
@@ -54,21 +62,47 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    // Clear error for this field
+    if (errors[e.target.name]) {
+      setErrors({ ...errors, [e.target.name]: '' });
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.phone) {
-      return; // Basic validation (can enhance with libraries like React Hook Form)
+    const newErrors: {[key: string]: string} = {};
+    if (!form.name.trim()) {
+      newErrors.name = 'Name is required.';
     }
-    if (!isEditing && (!form.password || form.password.length < 6)) {
+    if (!form.email.trim()) {
+      newErrors.email = 'Email is required.';
+    } else if (!/\S+@\S+\.\S+/.test(form.email)) {
+      newErrors.email = 'Email is invalid.';
+    }
+    if (!form.phone.trim()) {
+      newErrors.phone = 'Phone is required.';
+    }
+    if (form.address.trim() && (form.address.length < 5 || form.address.length > 200)) {
+      newErrors.address = 'Address must be between 5 and 200 characters if provided.';
+    }
+    if (!isEditing) {
+      if (!form.password.trim()) {
+        newErrors.password = 'Password is required.';
+      } else if (!validatePassword(form.password)) {
+        newErrors.password = 'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character, and be at least 8 characters long.';
+      }
+    }
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
       return;
     }
-    onSubmit({ 
+    setLoading(true);
+    await onSubmit({ 
       ...form, 
       id: initialData?.id,
       password: isEditing ? undefined : form.password 
     });
+    setLoading(false);
   };
 
   return (
@@ -92,7 +126,9 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
                 onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
+                disabled={loading}
               />
+              {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -106,7 +142,9 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
                 onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
+                disabled={loading}
               />
+              {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
             </div>
           </div>
           {!isEditing && (
@@ -116,14 +154,16 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
               </label>
               <input
                 name="password"
-                type="password"
-                placeholder="Password (min 6 characters)"
+                type="passwotextrd"
+                placeholder="Password (min 8 characters)"
                 value={form.password}
                 onChange={handleChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
-                minLength={6}
+                minLength={8}
+                disabled={loading}
               />
+              {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password}</p>}
             </div>
           )}
           {/* Phone */}
@@ -139,7 +179,9 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               required
+              disabled={loading}
             />
+            {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
           </div>
           {/* Address */}
           <div>
@@ -153,21 +195,25 @@ export default function CashierModal({ onClose, onSubmit, initialData }: Props) 
               onChange={handleChange}
               rows={3}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              disabled={loading}
             />
+            {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address}</p>}
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <button
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium transition-colors"
+              disabled={loading}
             >
               Cancel
             </button>
             <button
               type="submit"
               className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors"
+              disabled={loading}
             >
-              {initialData ? "Update" : "Add"}
+              {loading ? 'Saving...' : (initialData ? "Update" : "Add")}
             </button>
           </div>
         </form>
