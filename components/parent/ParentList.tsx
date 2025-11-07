@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Search, Trash2, Edit } from 'lucide-react';
+import { Search, Trash2, Edit, Send } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
 import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
 import { toast } from "react-toastify";
@@ -160,6 +160,26 @@ export default function ParentList() {
     }
   };
 
+  const handleResetPassword = async (parentId: number) => {
+    try {
+      // Placeholder: implement reset password API call
+      await api.put(`/users/${parentId}/resetpassword`);
+      toast.success("Password reset email sent!");
+    } catch (error: unknown) {
+      toast.error("Failed to reset password");
+    }
+  };
+
+  const handleReInvite = async (parentId: number) => {
+    try {
+      // Placeholder: implement re-invite API call
+      await api.put(`/users/${parentId}/invite`);
+      toast.success("Re-invite sent!");
+    } catch (error: unknown) {
+      toast.error("Failed to re-invite");
+    }
+  };
+
   const handleCloseModal = () => {
     setShowModal(false);
     setCurrentStudent(null);
@@ -241,6 +261,8 @@ export default function ParentList() {
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Contact</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Email</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Address</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Reset Password</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Re Invite</th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-600">Action</th>
               </tr>
             </thead>
@@ -248,7 +270,7 @@ export default function ParentList() {
               {
                 loader ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center">
+                    <td colSpan={8} className="py-8 text-center">
                       <Loader />
                     </td>
                   </tr>
@@ -283,6 +305,27 @@ export default function ParentList() {
                     <td className="px-4 py-4 text-sm text-gray-900">{student.parent?.contactNumber ?? '-'}</td>
                     <td className="px-4 py-4 text-sm text-gray-900">{student.parent?.email ?? '-'}</td>
                     <td className="px-4 py-4 text-sm text-gray-900 max-w-xs truncate">{hasParent ? parentAddress : '-'}</td>
+                    <td className="px-4 py-4">
+                      {hasParent && (
+                        <button
+                          className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600 transition-colors"
+                          onClick={() => handleResetPassword(student.parent!.id)}
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-4 py-4">
+                      {hasParent && (
+                        <button
+                          className="p-1 hover:bg-gray-100 rounded"
+                          onClick={() => handleReInvite(student.parent!.id)}
+                          title="Re Invite"
+                        >
+                          <Send className="w-5 h-5 text-purple-600" />
+                        </button>
+                      )}
+                    </td>
                     <td className="flex px-4 py-4 gap-2">
                       {hasParent && (
                         <>
@@ -372,6 +415,19 @@ export default function ParentList() {
                             onClick={() => handleRemove(student.id)}
                           >
                             <Trash2 className="w-5 h-5 text-red-600" />
+                          </button>
+                          <button
+                            className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600 transition-colors"
+                            onClick={() => handleResetPassword(student.parent!.id)}
+                          >
+                            Reset
+                          </button>
+                          <button
+                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                            onClick={() => handleReInvite(student.parent!.id)}
+                            title="Re Invite"
+                          >
+                            <Send className="w-5 h-5 text-purple-600" />
                           </button>
                         </div>
                       )}
