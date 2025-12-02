@@ -271,7 +271,7 @@ export default function ReportList() {
                                 <tr key={report.id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-4 py-4 text-sm text-gray-900">{report.studentName}</td>
                                     <td className="px-4 py-4 text-sm text-gray-900">{report.class}</td>
-                                    <td className="px-4 py-4 text-sm text-gray-900">₹{report.dues}</td>
+                                    <td className="px-4 py-4 text-sm text-gray-900">${report.dues}</td>
                                     <td className="px-4 py-4">
                                         <span
                                             className={`px-2 py-1 rounded-full text-sm font-medium ${getStatusClass(report.paymentStatus)}`}

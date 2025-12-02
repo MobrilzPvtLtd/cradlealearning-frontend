@@ -92,7 +92,7 @@ export default function PaymentList() {
       ---------------
       Customer: ${payment.customer.name}
       Email: ${payment.customer.email}
-      Amount: ₹${payment.amount}
+      Amount: $${payment.amount}
       Payment Method: ${payment.paymentMethod}
       Status: ${payment.status}
       Date: ${new Date().toLocaleDateString()}
@@ -174,7 +174,7 @@ export default function PaymentList() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">₹{payment.amount.toLocaleString()}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">${payment.amount.toLocaleString()}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{payment.paymentMethod}</td>
                   <td className="px-4 py-4">
                     <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
@@ -182,11 +182,11 @@ export default function PaymentList() {
                       payment.status === 'Pending' ? 'bg-orange-100 text-orange-700' :
                       payment.status === 'Rejected' ? 'bg-red-100 text-red-700' :
                       'bg-gray-100 text-gray-700'
-                    }`}>
+                    }`}}>
                       {payment.status}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">₹{payment.outstandingBalance.toLocaleString()}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">${payment.outstandingBalance.toLocaleString()}</td>
                   <td className="px-4 py-4 flex gap-2">
                     {payment.status === 'Pending' && payment.proofUrl && (
                       <Eye
@@ -244,7 +244,7 @@ export default function PaymentList() {
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
                       <span className="text-gray-500">Amount</span>
-                      <span className="ml-1 text-gray-900 block truncate">₹{payment.amount.toLocaleString()}</span>
+                      <span className="ml-1 text-gray-900 block truncate">${payment.amount.toLocaleString()}</span>
                     </div>
                     <div>
                       <span className="text-gray-500">Method</span>
@@ -252,7 +252,7 @@ export default function PaymentList() {
                     </div>
                     <div>
                       <span className="text-gray-500">Balance</span>
-                      <span className="ml-1 text-gray-900 block truncate">₹{payment.outstandingBalance.toLocaleString()}</span>
+                      <span className="ml-1 text-gray-900 block truncate">${payment.outstandingBalance.toLocaleString()}</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between mb-3">

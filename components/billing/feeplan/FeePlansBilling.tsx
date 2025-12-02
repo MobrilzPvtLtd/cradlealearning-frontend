@@ -239,7 +239,7 @@ export default function FeePlansBilling() {
                   <tr key={plan.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-4 py-4 text-sm text-gray-900">{plan.name}</td>
                     <td className="px-4 py-4 text-sm text-gray-900">{plan.category}</td>
-                    <td className="px-4 py-4 text-sm text-gray-900">₹{plan.amount.toLocaleString()}</td>
+                    <td className="px-4 py-4 text-sm text-gray-900">${plan.amount.toLocaleString()}</td>
                     <td className="px-4 py-4 text-sm text-gray-900">{plan.frequency}</td>
                     <td className="px-4 py-4 flex gap-2">
                       <Edit
@@ -282,7 +282,7 @@ export default function FeePlansBilling() {
                     </div>
                     <div>
                       <span className="text-gray-500">Amount</span>
-                      <span className="ml-1 text-gray-900 block">₹{plan.amount.toLocaleString()}</span>
+                      <span className="ml-1 text-gray-900 block">${plan.amount.toLocaleString()}</span>
                     </div>
                     <div>
                       <span className="text-gray-500">Frequency</span>
@@ -357,9 +357,9 @@ export default function FeePlansBilling() {
                       <td className="px-4 py-4 text-sm text-gray-900">{new Date(assignment.endDate).toLocaleDateString()}</td>
                       <td className="px-4 py-4 text-sm text-gray-900">
                         {assignment.customInvoice ? (
-                          <span className="text-orange-600">Custom: ₹{assignment.customInvoice.amount.toLocaleString()}</span>
+                          <span className="text-orange-600">Custom: ${assignment.customInvoice.amount.toLocaleString()}</span>
                         ) : (
-                          feePlan ? `₹${feePlan.amount.toLocaleString()}` : 'N/A'
+                          feePlan ? `$${feePlan.amount.toLocaleString()}` : 'N/A'
                         )}
                       </td>
                       <td className="px-4 py-4 flex gap-2">
@@ -417,9 +417,9 @@ export default function FeePlansBilling() {
                         <span className="text-gray-500">Invoice</span>
                         <span className="ml-1 text-gray-900 block truncate">
                           {assignment.customInvoice ? (
-                            <span className="text-orange-600">Custom: ₹{assignment.customInvoice.amount.toLocaleString()}</span>
+                            <span className="text-orange-600">Custom: ${assignment.customInvoice.amount.toLocaleString()}</span>
                           ) : (
-                            feePlan ? `₹${feePlan.amount.toLocaleString()}` : 'N/A'
+                            feePlan ? `$${feePlan.amount.toLocaleString()}` : 'N/A'
                           )}
                         </span>
                       </div>

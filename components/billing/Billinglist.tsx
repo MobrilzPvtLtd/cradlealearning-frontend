@@ -260,7 +260,7 @@ export default function BillingList() {
                     </div>
                   </td>
                   <td className="px-4 py-4 text-sm text-gray-900">{billing.category}</td>
-                  <td className="px-4 py-4 text-sm text-gray-900">₹{billing.amount}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">${billing.amount}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{billing.frequency}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{billing.startDate}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{billing.endDate}</td>
@@ -314,7 +314,7 @@ export default function BillingList() {
                     </div>
                     <div>
                       <span className="text-gray-500">Amount</span>
-                      <span className="ml-1 text-gray-900">₹{billing.amount}</span>
+                      <span className="ml-1 text-gray-900">${billing.amount}</span>
                     </div>
                     <div>
                       <span className="text-gray-500">Start</span>

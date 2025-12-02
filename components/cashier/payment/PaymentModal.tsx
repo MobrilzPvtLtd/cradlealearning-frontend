@@ -46,7 +46,7 @@ export default function PaymentActionModal({ payment, action, onClose, onAction 
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <span className="text-gray-500">Amount</span>
-              <span className="ml-1 text-gray-900 block">₹{payment.amount.toLocaleString()}</span>
+              <span className="ml-1 text-gray-900 block">${payment.amount.toLocaleString()}</span>
             </div>
             <div>
               <span className="text-gray-500">Method</span>
@@ -58,7 +58,7 @@ export default function PaymentActionModal({ payment, action, onClose, onAction 
             </div>
             <div>
               <span className="text-gray-500">Balance</span>
-              <span className="ml-1 text-gray-900 block">₹{payment.outstandingBalance.toLocaleString()}</span>
+              <span className="ml-1 text-gray-900 block">${payment.outstandingBalance.toLocaleString()}</span>
             </div>
           </div>
 
@@ -83,8 +83,8 @@ export default function PaymentActionModal({ payment, action, onClose, onAction 
           {/* Refund Confirmation */}
           {action === 'refund' && (
             <div className="mt-4 text-sm text-gray-700">
-              Are you sure you want to refund ₹{payment.amount.toLocaleString()} to {payment.customer.name}?
-              This will mark the payment as &quot;Refunded&quot; and set the outstanding balance to ₹0.
+              Are you sure you want to refund ${payment.amount.toLocaleString()} to {payment.customer.name}?
+              This will mark the payment as &quot;Refunded&quot; and set the outstanding balance to $0.
             </div>
           )}
         </div>

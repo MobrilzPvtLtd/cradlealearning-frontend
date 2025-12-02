@@ -297,7 +297,7 @@ export default function FeePlansBilling() {
                     {plan.category}
                   </td>
                   <td className="px-4 py-4 text-sm text-gray-900">
-                    ₹{plan.amount.toLocaleString()}
+                    ${plan.amount.toLocaleString()}
                   </td>
                   <td className="px-4 py-4 text-sm text-gray-900">
                     {plan.frequency}
@@ -363,7 +363,7 @@ export default function FeePlansBilling() {
                   <div>
                     <span className="text-gray-500">Amount</span>
                     <span className="ml-1 text-gray-900 block">
-                      ₹{plan.amount.toLocaleString()}
+                      ${plan.amount.toLocaleString()}
                     </span>
                   </div>
                   <div>

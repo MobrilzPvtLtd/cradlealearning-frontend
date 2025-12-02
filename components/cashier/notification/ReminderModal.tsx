@@ -28,7 +28,7 @@ interface Props {
 export default function ReminderModal({ action, payment, selectedPayments, onClose, onSend }: Props) {
   const [message, setMessage] = useState(
     action === 'manual' && payment
-      ? `Dear ${payment.parent.name},\n\nThis is a reminder for your ${payment.status.toLowerCase()} payment of ₹${payment.amount.toLocaleString()} due on ${new Date(payment.dueDate).toLocaleDateString()}. Please settle the outstanding balance at your earliest convenience.\n\nThank you,\n[Your Organization]`
+      ? `Dear ${payment.parent.name},\n\nThis is a reminder for your ${payment.status.toLowerCase()} payment of $${payment.amount.toLocaleString()} due on ${new Date(payment.dueDate).toLocaleDateString()}. Please settle the outstanding balance at your earliest convenience.\n\nThank you,\n[Your Organization]`
       : `Dear Parent,\n\nThis is a reminder for your ${action === 'bulk' ? 'pending' : 'payment'} payment(s). Please settle the outstanding balance at your earliest convenience.\n\nThank you,\n[Your Organization]`
   );
 
@@ -64,7 +64,7 @@ export default function ReminderModal({ action, payment, selectedPayments, onClo
               <div>
                 <div className="text-sm font-medium text-gray-900">{payment.parent.name}</div>
                 <div className="text-sm text-gray-500">{payment.parent.email}</div>
-                <div className="text-sm text-gray-500">Amount: ₹{payment.amount.toLocaleString()}</div>
+                <div className="text-sm text-gray-500">Amount: ${payment.amount.toLocaleString()}</div>
                 <div className="text-sm text-gray-500">Due: {new Date(payment.dueDate).toLocaleDateString()}</div>
               </div>
             </div>
@@ -75,7 +75,7 @@ export default function ReminderModal({ action, payment, selectedPayments, onClo
               <ul className="list-disc pl-5 mt-2 max-h-40 overflow-y-auto">
                 {selectedPayments.map(p => (
                   <li key={p.id} className="text-sm text-gray-600">
-                    {p.parent.name} (₹{p.amount.toLocaleString()}, Due: {new Date(p.dueDate).toLocaleDateString()})
+                    {p.parent.name} (${p.amount.toLocaleString()}, Due: {new Date(p.dueDate).toLocaleDateString()})
                   </li>
                 ))}
               </ul>

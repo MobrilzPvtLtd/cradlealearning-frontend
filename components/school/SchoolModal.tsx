@@ -26,7 +26,7 @@
 // }
 
 // const currencyOptions = [
-//   { value: 'INR', label: 'Indian Rupee (₹)' },
+//   { value: 'INR', label: 'Indian Rupee ($)' },
 //   { value: 'USD', label: 'US Dollar ($)' },
 //   { value: 'EUR', label: 'Euro (€)' },
 //   { value: 'GBP', label: 'British Pound (£)' },
@@ -171,7 +171,7 @@
 //                 <option value="">None</option>
 //                 {feePlans.map((plan) => (
 //                   <option key={plan.id} value={plan.id}>
-//                     {plan.name} (₹{plan.amount.toLocaleString()}, {plan.frequency})
+//                     {plan.name} (${plan.amount.toLocaleString()}, {plan.frequency})
 //                   </option>
 //                 ))}
 //               </select>

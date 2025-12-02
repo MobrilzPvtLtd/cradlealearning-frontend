@@ -101,7 +101,7 @@ export default function FeePlanModal({ onClose, onSubmit, initialData }: Props) 
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Amount (₹) <span className="text-red-500">*</span>
+                Amount ($) <span className="text-red-500">*</span>
               </label>
               <input
                 name="amount"

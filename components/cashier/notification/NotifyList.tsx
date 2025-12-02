@@ -207,7 +207,7 @@ export default function NotificationList() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">₹{payment.amount.toLocaleString()}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">${payment.amount.toLocaleString()}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{new Date(payment.dueDate).toLocaleDateString()}</td>
                   <td className="px-4 py-4">
                     <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
@@ -218,7 +218,7 @@ export default function NotificationList() {
                       {payment.status}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-sm text-gray-900">₹{payment.outstandingBalance.toLocaleString()}</td>
+                  <td className="px-4 py-4 text-sm text-gray-900">${payment.outstandingBalance.toLocaleString()}</td>
                   <td className="px-4 py-4">
                     {(payment.status === 'Upcoming' || payment.status === 'Overdue') && (
                       <button
@@ -271,7 +271,7 @@ export default function NotificationList() {
                     <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                       <div>
                         <span className="text-gray-500">Amount</span>
-                        <span className="ml-1 text-gray-900 block truncate">₹{payment.amount.toLocaleString()}</span>
+                        <span className="ml-1 text-gray-900 block truncate">${payment.amount.toLocaleString()}</span>
                       </div>
                       <div>
                         <span className="text-gray-500">Due Date</span>
@@ -289,7 +289,7 @@ export default function NotificationList() {
                       </div>
                       <div>
                         <span className="text-gray-500">Balance</span>
-                        <span className="ml-1 text-gray-900 block truncate">₹{payment.outstandingBalance.toLocaleString()}</span>
+                        <span className="ml-1 text-gray-900 block truncate">${payment.outstandingBalance.toLocaleString()}</span>
                       </div>
                     </div>
                     {(payment.status === 'Upcoming' || payment.status === 'Overdue') && (
