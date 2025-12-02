@@ -177,12 +177,12 @@ export default function PaymentList() {
                   <td className="px-4 py-4 text-sm text-gray-900">${payment.amount.toLocaleString()}</td>
                   <td className="px-4 py-4 text-sm text-gray-900">{payment.paymentMethod}</td>
                   <td className="px-4 py-4">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
+                    <span className={"inline-flex px-3 py-1 rounded-full text-sm font-medium " + (
                       payment.status === 'Approved' ? 'bg-green-100 text-green-700' :
                       payment.status === 'Pending' ? 'bg-orange-100 text-orange-700' :
                       payment.status === 'Rejected' ? 'bg-red-100 text-red-700' :
                       'bg-gray-100 text-gray-700'
-                    }`}}>
+                    )}>
                       {payment.status}
                     </span>
                   </td>
@@ -256,12 +256,12 @@ export default function PaymentList() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
+                    <span className={"inline-flex px-3 py-1 rounded-full text-sm font-medium " + (
                       payment.status === 'Approved' ? 'bg-green-100 text-green-700' :
                       payment.status === 'Pending' ? 'bg-orange-100 text-orange-700' :
                       payment.status === 'Rejected' ? 'bg-red-100 text-red-700' :
                       'bg-gray-100 text-gray-700'
-                    }`}>
+                    )}>
                       {payment.status}
                     </span>
                     <div className="flex gap-2">
