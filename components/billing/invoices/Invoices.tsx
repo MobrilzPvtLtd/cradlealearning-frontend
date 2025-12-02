@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Search, Plus, Edit, Trash2, Loader2 } from "lucide-react";
+import { Search, Plus, Edit, Trash2 } from "lucide-react";
 import InvoiceModal from "./InvoiceModal"; // Adjust path as needed
+import ConfirmationModel from "@/components/ui/model/ConfirmationModel";
 import api from "@/utils/axiosApi";
+import Loader from "../../common/Loader";
 
 interface Invoice {
   id: number;
@@ -71,12 +73,14 @@ export default function Invoices() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteInvoiceId, setDeleteInvoiceId] = useState<number | null>(null);
 
   const tabs = ["PENDING", "PAID", "OVERDUE", "CANCELLED"] as const;
 
   // Fetch invoices
-  const fetchInvoices = useCallback(async (page = 1, search = '', status = 'PENDING') => {
-    setLoading(true);
+  const fetchInvoices = useCallback(async (page = 1, search = '', status = 'PENDING', showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError(null);
     try {
       const params: InvoiceParams = { page, limit: itemsPerPage };
@@ -87,12 +91,12 @@ export default function Invoices() {
       const metaRes = response.data.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
       setInvoices(data);
       setMeta(metaRes);
-      setCurrentPage(page);
+      setCurrentPage(metaRes.page);
     } catch (err: unknown) {
       setError("Failed to load invoices. Please try again.");
       console.error(err);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [itemsPerPage]);
 
@@ -156,12 +160,24 @@ export default function Invoices() {
   };
 
   // Delete invoice
-  const handleDeleteInvoice = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this invoice?")) return;
+  const handleDeleteInvoice = (id: number) => {
+    setDeleteInvoiceId(id);
+    setShowDeleteModal(true);
+  };
+
+  // Confirm delete invoice
+  const confirmDeleteInvoice = async () => {
+    if (deleteInvoiceId == null) return;
+    const idToDelete = deleteInvoiceId;
     try {
-      await api.delete(`/invoices/${id}`);
-      // Refresh with current page and search
-      fetchInvoices(currentPage, debouncedSearch, activeTab);
+      await api.delete(`/invoices/${idToDelete}`);
+      // close modal and clear id
+      setShowDeleteModal(false);
+      setDeleteInvoiceId(null);
+      // optimistically remove from current list
+      setInvoices((prev) => prev.filter((inv) => inv.id !== idToDelete));
+      // re-fetch current page silently to ensure consistency
+      fetchInvoices(currentPage, debouncedSearch, activeTab, false);
     } catch (err) {
       setError("Failed to delete invoice. Please try again.");
       console.error(err);
@@ -203,25 +219,6 @@ export default function Invoices() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="w-full p-4 md:p-6 bg-gray-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="w-full p-4 md:p-6 bg-gray-50 flex items-center justify-center text-red-600">
-        {error}{" "}
-        <button onClick={() => fetchInvoices(currentPage, debouncedSearch, activeTab)} className="ml-2 underline">
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
       {showInvoiceModal && (
@@ -234,6 +231,18 @@ export default function Invoices() {
           onSubmit={handleInvoiceSubmit}
           initialData={editInvoice ?? undefined}
           isEdit={!!editInvoice}
+        />
+      )}
+
+      {showDeleteModal && (
+        <ConfirmationModel
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={confirmDeleteInvoice}
+          title="Delete Invoice"
+          message="Are you sure you want to delete this invoice? This action cannot be undone."
+          confirmLabel="Delete"
+          variant="danger"
         />
       )}
 
@@ -318,50 +327,67 @@ export default function Invoices() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {invoices.length > 0 ? (
-                invoices.map((invoice) => (
-                  <tr key={invoice.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {invoice.student.name}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {invoice.student.class?.name ?? 'N/A'}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {invoice.category || invoice.feePlan?.category || 'N/A'}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      ${invoice.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {new Date(invoice.dueDate).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(invoice.status)}`}>
-                        {getStatusLabel(invoice.status)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-gray-900">
-                      {invoice.paymentCount}
-                    </td>
-                    <td className="px-4 py-4 flex gap-2">
-                      <Edit
-                        className="w-5 h-5 text-green-600 hover:cursor-pointer hover:text-green-700"
-                        onClick={() => handleEditClick(invoice)}
-                      />
-                      <Trash2
-                        className="w-5 h-5 text-red-600 hover:cursor-pointer hover:text-red-700"
-                        onClick={() => handleDeleteInvoice(invoice.id)}
-                      />
-                    </td>
-                  </tr>
-                ))
-              ) : (
+              {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
-                    No invoices found for this status.
+                  <td colSpan={8} className="py-8 text-center">
+                    <Loader />
                   </td>
                 </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={8} className="py-8 text-center text-red-600">
+                    {error}{" "}
+                    <button onClick={() => fetchInvoices(currentPage, debouncedSearch, activeTab)} className="ml-2 underline">
+                      Retry
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                invoices.length > 0 ? (
+                  invoices.map((invoice) => (
+                    <tr key={invoice.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {invoice.student.name}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {invoice.student.class?.name ?? 'N/A'}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {invoice.category || invoice.feePlan?.category || 'N/A'}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        ${invoice.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {new Date(invoice.dueDate).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(invoice.status)}`}>
+                          {getStatusLabel(invoice.status)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-900">
+                        {invoice.paymentCount}
+                      </td>
+                      <td className="px-4 py-4 flex gap-2">
+                        <Edit
+                          className="w-5 h-5 text-green-600 hover:cursor-pointer hover:text-green-700"
+                          onClick={() => handleEditClick(invoice)}
+                        />
+                        <Trash2
+                          className="w-5 h-5 text-red-600 hover:cursor-pointer hover:text-red-700"
+                          onClick={() => handleDeleteInvoice(invoice.id)}
+                        />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
+                      No invoices found for this status.
+                    </td>
+                  </tr>
+                )
               )}
             </tbody>
           </table>
@@ -369,76 +395,91 @@ export default function Invoices() {
 
         {/* Mobile View */}
         <div className="lg:hidden divide-y divide-gray-200">
-          {invoices.map((invoice) => (
-            <div key={invoice.id} className="p-4 hover:bg-gray-50 transition-colors">
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-gray-900 mb-2">
-                  {invoice.student.name}{' '}
-                  {invoice.student.class?.name ? (
-                    <span className="text-gray-500">({invoice.student.class.name})</span>
-                  ) : null}
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-                  <div>
-                    <span className="text-gray-500">Category</span>
-                    <span className="ml-1 text-gray-900 block">
-                      {invoice.category || invoice.feePlan?.category || 'N/A'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Class</span>
-                    <span className="ml-1 text-gray-900 block">
-                      {invoice.student.class?.name ?? 'N/A'}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Amount</span>
-                    <span className="ml-1 text-gray-900 block">
-                      ${invoice.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Due Date</span>
-                    <span className="ml-1 text-gray-900 block">
-                      {new Date(invoice.dueDate).toLocaleDateString()}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500">Status</span>
-                    <span className="ml-1 text-gray-900 block">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(invoice.status)}`}>
-                        {getStatusLabel(invoice.status)}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-gray-500">Payments</span>
-                    <span className="ml-1 text-gray-900 block">
-                      {invoice.paymentCount}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
-                    onClick={() => handleEditClick(invoice)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
-                    onClick={() => handleDeleteInvoice(invoice.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
+          {loading ? (
+            <div className="py-8 text-center">
+              <Loader />
             </div>
-          ))}
-          {invoices.length === 0 && (
-            <div className="p-8 text-center text-gray-500">
-              No invoices found for this status.
+          ) : error ? (
+            <div className="py-8 text-center text-red-600">
+              {error}{" "}
+              <button onClick={() => fetchInvoices(currentPage, debouncedSearch, activeTab)} className="ml-2 underline">
+                Retry
+              </button>
             </div>
+          ) : (
+            <>
+              {invoices.map((invoice) => (
+                <div key={invoice.id} className="p-4 hover:bg-gray-50 transition-colors">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-gray-900 mb-2">
+                      {invoice.student.name}{' '}
+                      {invoice.student.class?.name ? (
+                        <span className="text-gray-500">({invoice.student.class.name})</span>
+                      ) : null}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                      <div>
+                        <span className="text-gray-500">Category</span>
+                        <span className="ml-1 text-gray-900 block">
+                          {invoice.category || invoice.feePlan?.category || 'N/A'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Class</span>
+                        <span className="ml-1 text-gray-900 block">
+                          {invoice.student.class?.name ?? 'N/A'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Amount</span>
+                        <span className="ml-1 text-gray-900 block">
+                          ${invoice.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Due Date</span>
+                        <span className="ml-1 text-gray-900 block">
+                          {new Date(invoice.dueDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500">Status</span>
+                        <span className="ml-1 text-gray-900 block">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(invoice.status)}`}>
+                            {getStatusLabel(invoice.status)}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="col-span-2">
+                        <span className="text-gray-500">Payments</span>
+                        <span className="ml-1 text-gray-900 block">
+                          {invoice.paymentCount}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+                        onClick={() => handleEditClick(invoice)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition-colors"
+                        onClick={() => handleDeleteInvoice(invoice.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {invoices.length === 0 && (
+                <div className="p-8 text-center text-gray-500">
+                  No invoices found for this status.
+                </div>
+              )}
+            </>
           )}
         </div>
 
