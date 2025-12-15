@@ -48,6 +48,48 @@ interface PaymentParams {
   status?: string;
 }
 
+interface InvoiceDetail {
+  id?: number;
+  studentName?: string;
+  parentName?: string;
+  feePlan?: {
+    id?: number;
+    name?: string;
+    category?: string;
+    amount?: number;
+    frequency?: string;
+    paymentPreference?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    notes?: string;
+  };
+  category?: string;
+  notes?: string;
+  amount?: number;
+  dueDate?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  paymentCount?: number;
+  payments?: Array<{
+    id?: number;
+    invoiceId?: number;
+    parentId?: number;
+    parent?: { id?: number; name?: string; email?: string; contactNumber?: string };
+    amount?: number;
+    paymentMethod?: string;
+    stripePaymentId?: string | null;
+    manualProofUrl?: string | null;
+    manualProofType?: string | null;
+    status?: string;
+    createdAt?: string;
+  }>;
+  items?: Array<{ name?: string; description?: string; quantity?: number; price?: number }>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export default function TransactionList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -58,6 +100,11 @@ export default function TransactionList() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("ALL");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDetail | null>(null);
+  const [isInvoiceLoading, setIsInvoiceLoading] = useState(false);
 
   const tabs = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
 
@@ -100,7 +147,7 @@ export default function TransactionList() {
 
   // Handle approve/reject for pending
   const handleAction = async (id: number, newStatus: "APPROVED" | "REJECTED") => {
-    if (!confirm(`Are you sure you want to ${newStatus.toLowerCase()} this transaction?`)) return;
+    // No confirmation for approve or reject; actions are immediate
     try {
       const res = await api.put(`/payments/${id}`, { status: newStatus });
       const returned = res.data;
@@ -141,6 +188,24 @@ export default function TransactionList() {
       case 'REJECTED': return 'bg-red-100 text-red-800';
       case 'PENDING': return 'bg-yellow-100 text-yellow-800';
       default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const openModal = async (url?: string | null, payment?: Payment) => {
+    if (!url || !payment) return;
+    setSelectedImageUrl(url);
+    setSelectedPayment(payment);
+    setIsModalOpen(true);
+    setSelectedInvoice(null);
+    setIsInvoiceLoading(true);
+    try {
+      const res = await api.get(`/invoices/${payment.invoice.id}`);
+      const data = res.data?.data || res.data;
+      setSelectedInvoice(data);
+    } catch (err: unknown) {
+      console.error(err);
+    } finally {
+      setIsInvoiceLoading(false);
     }
   };
 
@@ -244,14 +309,12 @@ export default function TransactionList() {
                     </td>
                     <td className="px-4 py-4 text-sm">
                       {payment.manualProofUrl ? (
-                        <a
-                          href={payment.manualProofUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          onClick={() => openModal(payment.manualProofUrl, payment)}
                           className="text-blue-600 hover:underline"
                         >
                           View Proof
-                        </a>
+                        </button>
                       ) : payment.stripePaymentId ? (
                         <span className="text-gray-500">Stripe ID: {payment.stripePaymentId.slice(-8)}</span>
                       ) : (
@@ -279,11 +342,7 @@ export default function TransactionList() {
                             Reject
                           </button>
                         </>
-                      )}
-                      <Trash2
-                        className="w-5 h-5 text-red-600 hover:cursor-pointer hover:text-red-700"
-                        onClick={() => handleDeletePayment(payment.id)}
-                      />
+                      )} 
                     </td>
                   </tr>
                 ))
@@ -323,14 +382,12 @@ export default function TransactionList() {
                     <span className="text-gray-500">Proof</span>
                     <span className="ml-1 text-gray-900 block">
                       {payment.manualProofUrl ? (
-                        <a
-                          href={payment.manualProofUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          onClick={() => openModal(payment.manualProofUrl, payment)}
                           className="text-blue-600 hover:underline"
                         >
                           View
-                        </a>
+                        </button>
                       ) : payment.stripePaymentId ? (
                         <span className="text-gray-500">Stripe</span>
                       ) : (
@@ -434,6 +491,132 @@ export default function TransactionList() {
           </div>
         )}
       </div>
+
+      {/* Modal for viewing proof image */}
+      {isModalOpen && selectedImageUrl && (
+        <div className="fixed inset-0 backdrop-blur bg-opacity-30 flex items-center justify-center z-50">
+          <div className="bg-white border p-4 rounded-lg max-w-5xl w-full max-h-[90vh] overflow-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold">Proof & Invoice</h2>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-gray-500 hover:text-gray-700 text-2xl"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="flex flex-col lg:flex-row gap-4">
+              {/* Invoice details (left) */}
+              <div className="w-full lg:w-1/2 border rounded p-4">
+                <h3 className="text-sm font-medium mb-2">Invoice Details</h3>
+                {isInvoiceLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+                  </div>
+                ) : (
+                  <div className="text-sm text-gray-700 space-y-3">
+                    <div>
+                      <span className="font-medium">Invoice ID:</span>{' '}
+                      <span>{selectedInvoice?.id ?? selectedPayment?.invoice.id}</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="font-medium">Student:</span>{' '}
+                        <div className="text-gray-800">{selectedInvoice?.studentName ?? selectedPayment?.invoice.student.name}</div>
+                      </div>
+                      <div>
+                        <span className="font-medium">Parent:</span>{' '}
+                        <div className="text-gray-800">{selectedInvoice?.parentName ?? selectedPayment?.parent.name}</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="font-medium">Fee Plan:</span>
+                        <div className="text-gray-800">{selectedInvoice?.feePlan?.name ?? selectedInvoice?.category ?? '-'}</div>
+                      </div>
+                      <div>
+                        <span className="font-medium">Category:</span>
+                        <div className="text-gray-800">{selectedInvoice?.category ?? selectedInvoice?.feePlan?.category ?? '-'}</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="font-medium">Amount:</span>{' '}
+                        <div className="text-gray-800">${(selectedInvoice?.amount ?? selectedPayment?.amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
+                      </div>
+                      <div>
+                        <span className="font-medium">Status:</span>
+                        <div className="text-gray-800">{selectedInvoice?.status ?? selectedPayment?.status}</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="font-medium">Start:</span>
+                        <div className="text-gray-800">{selectedInvoice?.startDate ? new Date(selectedInvoice.startDate).toLocaleString() : (selectedInvoice?.createdAt ? new Date(selectedInvoice.createdAt).toLocaleString() : '-')}</div>
+                      </div>
+                      <div>
+                        <span className="font-medium">Due / End:</span>
+                        <div className="text-gray-800">{selectedInvoice?.dueDate ? new Date(selectedInvoice.dueDate).toLocaleString() : (selectedInvoice?.endDate ? new Date(selectedInvoice.endDate).toLocaleString() : '-')}</div>
+                      </div>
+                    </div>
+
+                    {selectedInvoice?.notes && (
+                      <div>
+                        <span className="font-medium">Notes:</span>
+                        <div className="mt-1 text-gray-600">{selectedInvoice.notes}</div>
+                      </div>
+                    )}
+ 
+                  </div>
+                )}
+              </div>
+
+              {/* Image and actions (right) */}
+              <div className="w-full lg:w-1/2 border rounded p-4 flex flex-col">
+                <div className="flex-1 flex items-center justify-center mb-4">
+                  <img
+                    src={selectedImageUrl}
+                    alt="Proof"
+                    className="max-w-full max-h-[48vh] object-contain"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 justify-center">
+                  {selectedPayment?.status === 'PENDING' && (
+                    <>
+                      <button
+                        className="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600"
+                        onClick={async () => {
+                          if (!selectedPayment) return;
+                          await handleAction(selectedPayment.id, 'APPROVED');
+                          setIsModalOpen(false);
+                        }}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        className="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600"
+                        onClick={async () => {
+                          if (!selectedPayment) return;
+                          await handleAction(selectedPayment.id, 'REJECTED');
+                          setIsModalOpen(false);
+                        }}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )} 
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
