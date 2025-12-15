@@ -96,11 +96,6 @@ const cashierNavItems: NavItem[] = [
     ],
   },
   {
-    icon: <DollarSign />,
-    name: "Payment",
-    path: "/payment",
-  },
-  {
     icon: <Bell />,
     name: "Notification",
     path: "/notification",

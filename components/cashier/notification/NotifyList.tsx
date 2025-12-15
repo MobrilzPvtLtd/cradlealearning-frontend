@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { Search, Send} from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Send, Loader2 } from 'lucide-react';
 import ReminderModal from './ReminderModal';
+import api from '@/utils/axiosApi';
 
 
 interface Payment {
   id: string;
+  studentId?: number | null;
   parent: {
     name: string;
     email: string;
@@ -25,42 +27,81 @@ interface Payment {
 export default function NotificationList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPayments, setSelectedPayments] = useState<string[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([
-    {
-      id: '1',
-      parent: { name: 'Alice Johnson', email: 'alice@company.com', initials: 'AJ', color: 'bg-blue-100 text-blue-600' },
-      amount: 5000,
-      dueDate: '2025-09-28', // Overdue
-      status: 'Overdue',
-      outstandingBalance: 5000,
-    },
-    {
-      id: '2',
-      parent: { name: 'Bob Martinez', email: 'bob@company.com', initials: 'BM', color: 'bg-pink-100 text-pink-600' },
-      amount: 3000,
-      dueDate: '2025-10-03', // Upcoming
-      status: 'Upcoming',
-      outstandingBalance: 3000,
-    },
-    {
-      id: '3',
-      parent: { name: 'Carol Lee', email: 'carol@company.com', initials: 'CL', color: 'bg-cyan-100 text-cyan-600' },
-      amount: 4500,
-      dueDate: '2025-10-05', // Upcoming
-      status: 'Upcoming',
-      outstandingBalance: 4500,
-    },
-    {
-      id: '4',
-      parent: { name: 'David Wilson', email: 'david@company.com', initials: 'DW', color: 'bg-orange-100 text-orange-600' },
-      amount: 6000,
-      dueDate: '2025-09-15', // Overdue
-      status: 'Overdue',
-      outstandingBalance: 0,
-    },
-  ]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
   const [modalAction, setModalAction] = useState<'manual' | 'bulk' | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+
+  const [meta, setMeta] = useState<{ total: number; page: number; limit: number; pages: number }>({ total: 0, page: 1, limit: 10, pages: 1 });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [activeTab, setActiveTab] = useState<'PENDING' | 'PAID' | 'OVERDUE'>('PENDING');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  const tabs = ['PENDING', 'PAID', 'OVERDUE'] as const;
+
+  const fetchNotifications = async (page = 1, search = '', status = 'PENDING') => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params: any = { page, limit: itemsPerPage };
+      if (search) params.search = search;
+      if (status) params.status = status;
+      const res = await api.get('/invoices', { params });
+      const data = res.data?.data || res.data || [];
+      const metaRes = res.data?.meta || { total: data.length, page, limit: itemsPerPage, pages: 1 };
+      const mapped: Payment[] = data.map((inv: any) => {
+        const name = inv.student?.name ?? 'Unknown';
+        const email = inv.student?.email ?? '';
+        const initials = name.split(' ').map((s: string) => s[0]).slice(0,2).join('').toUpperCase() || 'NA';
+        return {
+          id: String(inv.id),
+          studentId: inv.student?.id ?? inv.studentId ?? null,
+          parent: { name, email, initials, color: 'bg-blue-100 text-blue-600' },
+          amount: inv.amount ?? 0,
+          dueDate: inv.dueDate ?? inv.startDate ?? '',
+          status: inv.status === 'PAID' ? 'Paid' : inv.status === 'OVERDUE' ? 'Overdue' : 'Upcoming',
+          outstandingBalance: inv.amount ?? 0,
+        } as Payment;
+      });
+      setPayments(mapped);
+      setMeta(metaRes);
+      setCurrentPage(metaRes.page);
+    } catch (err: unknown) {
+      setError('Failed to load notifications.');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(searchTerm), 350);
+    return () => clearTimeout(id);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    fetchNotifications(1, debouncedSearch, activeTab);
+  }, [debouncedSearch, activeTab]);
+
+  const getStatusLabel = (status: 'PENDING' | 'PAID' | 'OVERDUE') => {
+    switch (status) {
+      case 'PENDING':
+        return 'Upcoming';
+      case 'PAID':
+        return 'Paid';
+      case 'OVERDUE':
+        return 'Overdue';
+      default:
+        return status;
+    }
+  };
+
+  const handlePageChange = (page: number) => {
+    fetchNotifications(page, debouncedSearch, activeTab);
+  };
 
   // Toggle selection for bulk reminders
   const toggleSelection = (id: string) => {
@@ -82,12 +123,48 @@ export default function NotificationList() {
     setSelectedPayments([]);
   };
 
-  // Handle sending reminders (simulated)
-  const handleSendReminder = (recipients: { name: string; email: string; amount: number; dueDate: string }[], message: string) => {
-    console.log('Sending reminders:', { recipients, message }); // Replace with API call (e.g., email/SMS service)
-    setSelectedPayment(null);
-    setModalAction(null);
-    setSelectedPayments([]);
+  // Handle sending reminders (calls FCM endpoints inline)
+  const handleSendReminder = async (recipients: { name: string; email: string; amount: number; dueDate: string }[], message: string) => {
+    try {
+      const title = message.split('\n')[0] || 'Reminder';
+      const body = message;
+
+      // Manual send (single recipient and selectedPayment has studentId)
+      if (recipients.length === 1 && selectedPayment && selectedPayment.studentId) {
+        const studentId = Number(selectedPayment.studentId);
+        const res = await api.post('/v1/fcm/send-to-student', { studentId, title, body, data: {} });
+        if (res?.data?.success) {
+          alert('Notification sent successfully.');
+        } else {
+          console.error('FCM send failed', res?.data);
+          alert('Failed to send notification.');
+        }
+      } else {
+        // Bulk send: resolve studentIds from selectedPayments
+        const studentIds = payments
+          .filter(p => selectedPayments.includes(p.id) && p.studentId)
+          .map(p => Number(p.studentId)) as number[];
+        if (studentIds.length === 0) {
+          alert('No valid recipients selected.');
+        } else {
+          const res = await api.post('/v1/fcm/send-to-students', { studentIds, title, body, data: {} });
+          if (res?.data) {
+            const successCount = res.data.successCount ?? studentIds.length;
+            alert(`Notifications sent to ${successCount} recipient(s).`);
+          } else {
+            console.error('FCM bulk send failed', res?.data);
+            alert('Failed to send notifications.');
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to send reminders', err);
+      alert('Failed to send notifications.');
+    } finally {
+      setSelectedPayment(null);
+      setModalAction(null);
+      setSelectedPayments([]);
+    }
   };
 
   // Filter payments
@@ -98,6 +175,23 @@ export default function NotificationList() {
     p.dueDate.includes(searchTerm) ||
     p.status.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  if (loading) {
+    return (
+      <div className="w-full p-4 md:p-6 bg-gray-50 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full p-4 md:p-6 bg-gray-50 flex items-center justify-center text-red-600">
+        {error}{' '}
+        <button onClick={() => fetchNotifications()} className="ml-2 underline">Retry</button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full p-4 md:p-6 bg-gray-50">
@@ -155,6 +249,23 @@ export default function NotificationList() {
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex border-b border-gray-200 mt-4">
+            {tabs.map((tab) => (
+              <button
+                key={tab}
+                className={`px-4 py-2 font-medium text-sm ${
+                  activeTab === tab
+                    ? 'border-b-2 border-blue-500 text-blue-600'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {getStatusLabel(tab)}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -221,16 +332,13 @@ export default function NotificationList() {
                   <td className="px-4 py-4 text-sm text-gray-900">${payment.outstandingBalance.toLocaleString()}</td>
                   <td className="px-4 py-4">
                     {(payment.status === 'Upcoming' || payment.status === 'Overdue') && (
-                      <button
-                        className="flex items-center gap-2 px-3 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition-colors"
+                      <Send
+                        className="w-5 h-5 text-blue-600 hover:cursor-pointer hover:text-blue-700"
                         onClick={() => {
                           setSelectedPayment(payment);
                           setModalAction('manual');
                         }}
-                      >
-                        <Send className="w-5 h-5" />
-                        Send
-                      </button>
+                      />
                     )}
                   </td>
                 </tr>
@@ -301,7 +409,7 @@ export default function NotificationList() {
                         }}
                       >
                         <Send className="w-5 h-5" />
-                        Send Reminder
+                        Send
                       </button>
                     )}
                   </div>
@@ -315,6 +423,57 @@ export default function NotificationList() {
             </div>
           )}
         </div>
+
+        {/* Pagination */}
+        {meta.pages > 1 && (
+          <div className="px-4 py-3 bg-white border-t border-gray-200 sm:px-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <p className="text-sm text-gray-700">
+                  Showing <span className="font-medium">{(meta.page - 1) * meta.limit + 1}</span> to <span className="font-medium">{Math.min(meta.page * meta.limit, meta.total)}</span> of <span className="font-medium">{meta.total}</span> results
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => handlePageChange(Math.max(1, meta.page - 1))}
+                  disabled={meta.page === 1}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <div className="hidden sm:flex items-center space-x-1">
+                  {(() => {
+                    const pages: number[] = [];
+                    const maxButtons = 3;
+                    let start = Math.max(1, meta.page - Math.floor(maxButtons / 2));
+                    let end = start + maxButtons - 1;
+                    if (end > meta.pages) {
+                      end = meta.pages;
+                      start = Math.max(1, end - maxButtons + 1);
+                    }
+                    for (let p = start; p <= end; p++) pages.push(p);
+                    return pages.map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => handlePageChange(p)}
+                        className={`px-3 py-1 text-sm font-medium border rounded-md ${p === meta.page ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
+                      >
+                        {p}
+                      </button>
+                    ));
+                  })()}
+                </div>
+                <button
+                  onClick={() => handlePageChange(Math.min(meta.pages, meta.page + 1))}
+                  disabled={meta.page === meta.pages}
+                  className="px-3 py-1 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
