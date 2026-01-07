@@ -13,7 +13,6 @@ export const protectedRouteBases = [
   '/profile',
   '/support',
   '/reports',
-  // Add other base protected routes if needed
 ];
 
 export function proxy(request: NextRequest) {
