@@ -1,27 +1,14 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// Define protected route bases (any route starting with these paths will be protected)
-export const protectedRouteBases = [
-  '/dashboard',
-  '/school',
-  '/role/admin',
-  '/role/cashier',
-  '/billing',
-  '/student',
-  '/parent',
-  '/profile',
-  '/support',
-  '/reports',
-];
+
+// Public routes that must remain accessible without auth
+const publicRoutes = ['/', '/login', '/forgot-password', '/reset-password', '/images'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
-  // Check if the current path is a protected route
-  // A path is protected if it matches exactly one of the protected bases
-  // or starts with any of the protected bases followed by a slash
-  const isProtectedRoute = protectedRouteBases.some(route => 
+   
+  const isProtectedRoute = !publicRoutes.some(route =>
     pathname === route || pathname.startsWith(`${route}/`)
   );
   
