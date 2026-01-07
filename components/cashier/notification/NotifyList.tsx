@@ -132,7 +132,7 @@ export default function NotificationList() {
       // Manual send (single recipient and selectedPayment has studentId)
       if (recipients.length === 1 && selectedPayment && selectedPayment.studentId) {
         const studentId = Number(selectedPayment.studentId);
-        const res = await api.post('/v1/fcm/send-to-student', { studentId, title, body, data: {} });
+        const res = await api.post('/fcm/send-to-student', { studentId, title, body, data: {} });
         if (res?.data?.success) {
           alert('Notification sent successfully.');
         } else {
@@ -147,7 +147,7 @@ export default function NotificationList() {
         if (studentIds.length === 0) {
           alert('No valid recipients selected.');
         } else {
-          const res = await api.post('/v1/fcm/send-to-students', { studentIds, title, body, data: {} });
+          const res = await api.post('/fcm/send-to-students', { studentIds, title, body, data: {} });
           if (res?.data) {
             const successCount = res.data.successCount ?? studentIds.length;
             alert(`Notifications sent to ${successCount} recipient(s).`);
