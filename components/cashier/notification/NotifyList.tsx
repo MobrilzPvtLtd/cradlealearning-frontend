@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, Send, Loader2 } from 'lucide-react';
+import { Search, Send, Loader2, Check } from 'lucide-react';
 import ReminderModal from './ReminderModal';
 import api from '@/utils/axiosApi';
 
@@ -33,6 +33,10 @@ export default function NotificationList() {
   
   const [modalAction, setModalAction] = useState<'manual' | 'bulk' | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+
+  // Sending/sent status per payment id for UI feedback
+  const [sendingIds, setSendingIds] = useState<string[]>([]);
+  const [sentIds, setSentIds] = useState<string[]>([]);
 
   const [meta, setMeta] = useState<{ total: number; page: number; limit: number; pages: number }>({ total: 0, page: 1, limit: 10, pages: 1 });
   const [currentPage, setCurrentPage] = useState(1);
@@ -124,46 +128,64 @@ export default function NotificationList() {
   };
 
   // Handle sending reminders (calls FCM endpoints inline)
+  // Returns a Promise so ReminderModal can await and show its own loader
   const handleSendReminder = async (recipients: { name: string; email: string; amount: number; dueDate: string }[], message: string) => {
-    try {
-      const title = message.split('\n')[0] || 'Reminder';
-      const body = message;
+    const title = message.split('\n')[0] || 'Reminder';
+    const body = message;
 
+    try {
       // Manual send (single recipient and selectedPayment has studentId)
       if (recipients.length === 1 && selectedPayment && selectedPayment.studentId) {
         const studentId = Number(selectedPayment.studentId);
-        const res = await api.post('/fcm/send-to-student', { studentId, title, body, data: {} });
-        if (res?.data?.success) {
-          alert('Notification sent successfully.');
-        } else {
-          console.error('FCM send failed', res?.data);
-          alert('Failed to send notification.');
+        const id = selectedPayment.id;
+        setSendingIds(prev => Array.from(new Set([...prev, id])));
+        try {
+          const res = await api.post('/fcm/send-to-student', { studentId, title, body, data: {} });
+          if (res?.data?.success) {
+            // Mark as sent
+            setSentIds(prev => Array.from(new Set([...prev, id])));
+            // Auto-clear the sent indicator after 4s
+            setTimeout(() => setSentIds(prev => prev.filter(x => x !== id)), 4000);
+          } else {
+            console.error('FCM send failed', res?.data);
+          }
+        } catch (err) {
+          console.error('FCM send failed', err);
+        } finally {
+          setSendingIds(prev => prev.filter(x => x !== id));
         }
       } else {
         // Bulk send: resolve studentIds from selectedPayments
-        const studentIds = payments
-          .filter(p => selectedPayments.includes(p.id) && p.studentId)
-          .map(p => Number(p.studentId)) as number[];
+        const selected = payments.filter(p => selectedPayments.includes(p.id) && p.studentId);
+        const studentIds = selected.map(p => Number(p.studentId)) as number[];
         if (studentIds.length === 0) {
-          alert('No valid recipients selected.');
-        } else {
+          console.warn('No valid recipients selected.');
+          return;
+        }
+
+        const ids = selected.map(p => p.id);
+        // Mark all as sending
+        setSendingIds(prev => Array.from(new Set([...prev, ...ids])));
+        try {
           const res = await api.post('/fcm/send-to-students', { studentIds, title, body, data: {} });
           if (res?.data) {
             const successCount = res.data.successCount ?? studentIds.length;
-            alert(`Notifications sent to ${successCount} recipient(s).`);
+            // Mark all as sent
+            setSentIds(prev => Array.from(new Set([...prev, ...ids])));
+            setTimeout(() => setSentIds(prev => prev.filter(x => !ids.includes(x))), 4000);
+            // Clear selection
+            setSelectedPayments([]);
           } else {
             console.error('FCM bulk send failed', res?.data);
-            alert('Failed to send notifications.');
           }
+        } catch (err) {
+          console.error('FCM bulk send failed', err);
+        } finally {
+          setSendingIds(prev => prev.filter(x => !ids.includes(x)));
         }
       }
     } catch (err) {
       console.error('Failed to send reminders', err);
-      alert('Failed to send notifications.');
-    } finally {
-      setSelectedPayment(null);
-      setModalAction(null);
-      setSelectedPayments([]);
     }
   };
 
@@ -332,13 +354,19 @@ export default function NotificationList() {
                   <td className="px-4 py-4 text-sm text-gray-900">${payment.outstandingBalance.toLocaleString()}</td>
                   <td className="px-4 py-4">
                     {(payment.status === 'Upcoming' || payment.status === 'Overdue') && (
-                      <Send
-                        className="w-5 h-5 text-blue-600 hover:cursor-pointer hover:text-blue-700"
-                        onClick={() => {
-                          setSelectedPayment(payment);
-                          setModalAction('manual');
-                        }}
-                      />
+                      sendingIds.includes(payment.id) ? (
+                        <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                      ) : sentIds.includes(payment.id) ? (
+                        <Check className="w-5 h-5 text-green-600" />
+                      ) : (
+                        <Send
+                          className="w-5 h-5 text-blue-600 hover:cursor-pointer hover:text-blue-700"
+                          onClick={() => {
+                            setSelectedPayment(payment);
+                            setModalAction('manual');
+                          }}
+                        />
+                      )
                     )}
                   </td>
                 </tr>
@@ -401,16 +429,28 @@ export default function NotificationList() {
                       </div>
                     </div>
                     {(payment.status === 'Upcoming' || payment.status === 'Overdue') && (
-                      <button
-                        className="w-full flex items-center justify-center gap-2 px-3 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition-colors"
-                        onClick={() => {
-                          setSelectedPayment(payment);
-                          setModalAction('manual');
-                        }}
-                      >
-                        <Send className="w-5 h-5" />
-                        Send
-                      </button>
+                      sendingIds.includes(payment.id) ? (
+                        <div className="w-full flex items-center justify-center gap-2 px-3 py-1 rounded-lg bg-blue-500 text-white font-medium">
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          Sending...
+                        </div>
+                      ) : sentIds.includes(payment.id) ? (
+                        <div className="w-full flex items-center justify-center gap-2 px-3 py-1 rounded-lg bg-green-600 text-white font-medium">
+                          <Check className="w-5 h-5" />
+                          Sent
+                        </div>
+                      ) : (
+                        <button
+                          className="w-full flex items-center justify-center gap-2 px-3 py-1 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition-colors"
+                          onClick={() => {
+                            setSelectedPayment(payment);
+                            setModalAction('manual');
+                          }}
+                        >
+                          <Send className="w-5 h-5" />
+                          Send
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

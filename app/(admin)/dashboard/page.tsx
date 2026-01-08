@@ -121,30 +121,57 @@ function Page() {
   const data = [10, 20, 30];
   const labels = ['Red', 'Blue', 'Yellow'];
   return (
-    
-    <>
-    <CardDetails stats={stats} loading={loading} error={error} />
-    <div className='grid grid-cols-1 md:grid-cols-2 gap-4  items-center py-8'>
-      <div className='bg-white'>
-        <h2 className='font-semibold text-lg text-gray-800 px-4 pt-4'>Invoices</h2>
-        <DoughnutChart
-          data={invoiceChart.data}
-          labels={invoiceChart.labels}
-          title="Invoices"
-        />
+    <div className="space-y-8">
+      {/* Header Section */}
+      <div className="mb-8">
+        <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-2">
+          Dashboard
+        </h1>
+        <p className="text-gray-500 dark:text-gray-400">Welcome back! Here's your performance overview.</p>
       </div>
-      <div className='bg-white'>
-        <h2 className='font-semibold text-lg text-gray-800 px-4 pt-4'>Transaction</h2>
-        <DoughnutChart
-          data={paymentsChart.data}
-          labels={paymentsChart.labels}
-          title="Transactions"
-        />
-      </div> 
 
+      {/* Stats Cards */}
+      <CardDetails stats={stats} loading={loading} error={error} />
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4">
+        {/* Invoices Chart Card */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-gray-700 dark:to-gray-800 px-6 py-5 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="font-bold text-lg text-gray-800 dark:text-white flex items-center gap-3">
+              <div className="w-3 h-3 bg-blue-500 rounded-full" />
+              Invoice Overview
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Distribution by status</p>
+          </div>
+          <div className="p-6">
+            <DoughnutChart
+              data={invoiceChart.data}
+              labels={invoiceChart.labels}
+              title="Invoices"
+            />
+          </div>
+        </div>
+
+        {/* Transactions Chart Card */}
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden border border-gray-100 dark:border-gray-700">
+          <div className="bg-gradient-to-r from-purple-50 to-purple-100 dark:from-gray-700 dark:to-gray-800 px-6 py-5 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="font-bold text-lg text-gray-800 dark:text-white flex items-center gap-3">
+              <div className="w-3 h-3 bg-purple-500 rounded-full" />
+              Transaction Summary
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Payment analytics</p>
+          </div>
+          <div className="p-6">
+            <DoughnutChart
+              data={paymentsChart.data}
+              labels={paymentsChart.labels}
+              title="Transactions"
+            />
+          </div>
+        </div>
+      </div>
     </div>
-    {/* <BarChart/> */}
-    </>
   );
 }
 

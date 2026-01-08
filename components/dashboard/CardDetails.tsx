@@ -15,84 +15,70 @@ interface CardDetailsProps {
   error?: string | null
 }
 
+const StatCard = ({ icon: Icon, label, value, loading, gradientFrom, gradientTo }: any) => (
+  <div className={`relative overflow-hidden rounded-2xl p-6 transition-all duration-300 hover:shadow-xl hover:scale-105 border border-white/20 bg-gradient-to-br ${gradientFrom} ${gradientTo} backdrop-blur-sm group`}>
+    {/* Animated gradient background */}
+    <div className="absolute inset-0 bg-gradient-to-br opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+    
+    <div className="relative z-10">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm font-medium text-white/70 mb-2 uppercase tracking-wide">{label}</p>
+          <h4 className="text-4xl font-bold text-white">
+            {loading ? (
+              <span className="inline-block w-12 h-10 bg-white/20 rounded animate-pulse" />
+            ) : (
+              value ?? 0
+            )}
+          </h4>
+        </div>
+        <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm group-hover:bg-white/30 transition-colors">
+          <Icon className="w-6 h-6 text-white" />
+        </div>
+      </div>
+    </div>
+  </div>
+)
+
 function CardDetails({ stats, loading, error }: CardDetailsProps) {
   console.log('Stats in CardDetails:', stats, loading, error);
   return (
- <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 md:gap-6">
-      {/* <!-- Metric Item Start --> */}
-      <div className="rounded-2xl border border-gray-200 bg-green-100 p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-        <div className="flex items-center justify-center w-12 h-12 bg-white rounded-xl dark:bg-gray-800">
-          <UserRoundPen className="text-gray-800 dark:text-white/90" />
-        </div>       
-        <div className="flex items-end justify-between mt-5">
-        
-            <span className=" text-gray-500 dark:text-gray-400 text-xl">
-            Cashier
-            </span>
-            <h4 className="mt-2 font-semibold text-gray-500 text-title-sm dark:text-white/90">
-              {loading ? '...' : stats?.cashiers ?? 0}
-            </h4>
-          
-        </div>
-      </div>
-      <div className="rounded-2xl border border-gray-200 bg-blue-100 p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-        <div className="flex items-center justify-center w-12 h-12 bg-white rounded-xl dark:bg-gray-800">
-          <UserStar className="text-gray-800 size-6 dark:text-white/90" />
-        
-        </div>
-
-        <div className="flex items-end justify-between mt-5">
-         
-            <span className="text-xl text-gray-500 dark:text-gray-400">
-           Parents
-            </span>
-            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              {loading ? '...' : stats?.parents ?? 0}
-            </h4>
-         
-        </div>
-      </div>
-      <div className="rounded-2xl border border-gray-200 bg-teal-100 p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-        <div className="flex items-center justify-center w-12 h-12 bg-white rounded-xl dark:bg-gray-800">
-          <Users className="text-gray-800 size-6 dark:text-white/90" />
-         
-        </div>
-
-        <div className="flex items-end justify-between mt-5">
-      
-            <span className="text-xl text-gray-500 dark:text-gray-400">
-              Students
-            </span>
-            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              {loading ? '...' : stats?.students ?? 0}
-            </h4>
-         
-         
-        </div>
-      </div>
-    
-      <div className="rounded-2xl border border-gray-200 bg-yellow-100 p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
-        <div className="flex items-center justify-center w-12 h-12 bg-white rounded-xl dark:bg-gray-800">
-          <BookOpenText className="text-gray-800 dark:text-white/90" />
-    
-        
-        </div>
-        <div className="flex items-end justify-between mt-5">
-         
-            <span className="text-xl text-gray-500 dark:text-gray-400">
-              Class
-            </span>
-            <h4 className="mt-2 font-bold text-gray-500 text-title-sm dark:text-white/90">
-              {loading ? '...' : stats?.classes ?? 0}
-            </h4>
-         
-
-        
-        </div>
-      </div>
-     
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
+      <StatCard
+        icon={UserRoundPen}
+        label="Cashiers"
+        value={stats?.cashiers}
+        loading={loading}
+        gradientFrom="from-emerald-400"
+        gradientTo="to-teal-600"
+      />
+      <StatCard
+        icon={UserStar}
+        label="Parents"
+        value={stats?.parents}
+        loading={loading}
+        gradientFrom="from-blue-400"
+        gradientTo="to-blue-600"
+      />
+      <StatCard
+        icon={Users}
+        label="Students"
+        value={stats?.students}
+        loading={loading}
+        gradientFrom="from-violet-400"
+        gradientTo="to-purple-600"
+      />
+      <StatCard
+        icon={BookOpenText}
+        label="Classes"
+        value={stats?.classes}
+        loading={loading}
+        gradientFrom="from-orange-400"
+        gradientTo="to-red-600"
+      />
     </div>
   )
 }
 
 export default CardDetails
+

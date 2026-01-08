@@ -12,14 +12,14 @@ interface DoughnutChartProps {
 const DoughnutChart: React.FC<DoughnutChartProps> = ({
   data,
   labels,
-  // default 4-color palette
+  // Modern gradient color palette
   backgroundColors = [
-    'rgba(59,130,246,0.8)', // blue
-    'rgba(16,185,129,0.8)', // green
-    'rgba(234,88,12,0.8)',  // orange
-    'rgba(239,68,68,0.8)', // red
+    'rgba(59, 130, 246, 0.9)',    // blue
+    'rgba(168, 85, 247, 0.9)',    // purple
+    'rgba(236, 72, 153, 0.9)',    // pink
+    'rgba(34, 197, 94, 0.9)',     // green
   ],
-  title = 'Doughnut Chart',
+  title = 'Chart',
 }) => {
   const chartRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
@@ -38,12 +38,10 @@ const DoughnutChart: React.FC<DoughnutChartProps> = ({
           labels: labels,
           datasets: [{
             data: data,
-            // Ensure we use a 4-color palette: repeat palette if there are more slices
             backgroundColor: data.map((_, i) => backgroundColors[i % backgroundColors.length]),
-            // white border for each slice
-            borderColor: data.map(() => '#ffffff'),
-            borderWidth: 2,
-            hoverOffset: 20,
+            borderColor: '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 12,
             borderAlign: 'center',
           }],
         },
@@ -52,20 +50,36 @@ const DoughnutChart: React.FC<DoughnutChartProps> = ({
           maintainAspectRatio: false,
           plugins: {
             legend: {
-              position: 'top',
-            },
-            title: {
-              display: true,
-              text: title,
-              font: {
-                size: 18,
+              position: 'bottom',
+              labels: {
+                font: {
+                  size: 13,
+                  weight: 600 as const,
+                },
+                padding: 20,
+                usePointStyle: true,
+                pointStyle: 'circle',
+                color: '#6B7280',
               },
             },
+            title: {
+              display: false,
+            },
+            tooltip: {
+              backgroundColor: 'rgba(31, 41, 55, 0.9)',
+              padding: 12,
+              titleFont: { size: 14, weight: 'bold' },
+              bodyFont: { size: 13 },
+              borderColor: 'rgba(255, 255, 255, 0.2)',
+              borderWidth: 1,
+              displayColors: true,
+            },
           },
-          cutout: '50%', // Default for doughnut chart
+          cutout: '65%',
           animation: {
             animateRotate: true,
             animateScale: true,
+            duration: 800,
           },
         },
       });
@@ -77,11 +91,11 @@ const DoughnutChart: React.FC<DoughnutChartProps> = ({
         chartInstanceRef.current.destroy();
       }
     };
-  }, [data, labels, backgroundColors, title]);
+  }, [data, labels, backgroundColors]);
 
   return (
-    <div className="w-full max-w-md mx-auto p-4">
-      <div className=" h-80">
+    <div className="w-full">
+      <div className="h-80 flex items-center justify-center">
         <canvas ref={chartRef} />
       </div>
     </div>
