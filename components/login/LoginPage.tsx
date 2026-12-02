@@ -112,8 +112,9 @@ const LoginPage: React.FC = () => {
     }
   };
 
-  const toggleRole = () => {
-    setRole((prev) => (prev === "SUPER_ADMIN" ? "CASHIER" : "SUPER_ADMIN"));
+  const selectRole = (nextRole: "SUPER_ADMIN" | "CASHIER") => {
+    setRole(nextRole);
+    setErrors({});
   };
 
   return (
@@ -133,6 +134,37 @@ const LoginPage: React.FC = () => {
               priority
               unoptimized
             />
+          </div>
+          <div>
+            <p className="text-center text-xs font-medium uppercase tracking-wider text-gray-500 mb-2">
+              Select Account Role
+            </p>
+            <div className="grid grid-cols-2 gap-2 rounded-lg bg-gray-100 p-1">
+              <button
+                type="button"
+                onClick={() => selectRole("SUPER_ADMIN")}
+                disabled={loading}
+                className={`py-2 px-3 rounded-md text-sm font-semibold transition-colors ${
+                  role === "SUPER_ADMIN"
+                    ? "bg-green-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                Super Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => selectRole("CASHIER")}
+                disabled={loading}
+                className={`py-2 px-3 rounded-md text-sm font-semibold transition-colors ${
+                  role === "CASHIER"
+                    ? "bg-green-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                Cashier
+              </button>
+            </div>
           </div>
           <div className="space-y-4">
             <div>
@@ -242,20 +274,11 @@ const LoginPage: React.FC = () => {
               disabled={loading}
               className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </div>
-
-          <div className="text-center mt-4">
-            <button
-              type="button"
-              onClick={toggleRole}
-              className="text-sm text-blue-400 hover:text-blue-500 font-semibold focus:outline-none"
-              disabled={loading}
-            >
-              {role === "SUPER_ADMIN"
-                ? "Login as Cashier"
-                : "Login as Super Admin"}
+              {loading
+                ? "Signing in..."
+                : role === "SUPER_ADMIN"
+                ? "Sign in as Super Admin"
+                : "Sign in as Cashier"}
             </button>
           </div>
         </form>
