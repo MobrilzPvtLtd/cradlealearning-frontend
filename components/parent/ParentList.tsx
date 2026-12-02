@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Search, Trash2, Edit, Send } from 'lucide-react';
+import { Search, Trash2, Edit, Send, Eye, Mail, X } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
 import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
 import { toast } from "react-toastify";
@@ -74,6 +74,15 @@ export default function ParentList() {
   const [currentParent, setCurrentParent] = useState<Parent | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewData, setPreviewData] = useState<{
+    parentId: number;
+    parentName: string;
+    to: string;
+    subject: string;
+    html: string;
+  } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -180,6 +189,29 @@ export default function ParentList() {
     }
   };
 
+  const handlePreviewInvite = async (parentId: number, parentName: string) => {
+    setPreviewOpen(true);
+    setPreviewLoading(true);
+    setPreviewData(null);
+    try {
+      const res = await api.get<{ to: string; subject: string; html: string }>(
+        `/users/${parentId}/invite-preview`
+      );
+      setPreviewData({
+        parentId,
+        parentName,
+        to: res.data.to,
+        subject: res.data.subject,
+        html: res.data.html,
+      });
+    } catch (error: unknown) {
+      toast.error("Failed to load email preview");
+      setPreviewOpen(false);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const handleCloseModal = () => {
     setShowModal(false);
     setCurrentStudent(null);
@@ -209,6 +241,88 @@ export default function ParentList() {
             fetchStudents(1, searchTerm);
           }}
         />
+      )}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-3xl rounded-lg bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b px-6 py-4">
+              <div className="flex items-center gap-2">
+                <Mail className="w-5 h-5 text-blue-600" />
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Invitation Email Preview
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  setPreviewData(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {previewLoading ? (
+                <div className="py-12 flex justify-center">
+                  <Loader />
+                </div>
+              ) : previewData ? (
+                <div className="space-y-4">
+                  <div className="rounded-md bg-gray-50 border p-3 text-sm space-y-1">
+                    <div>
+                      <span className="font-medium text-gray-600">To:</span>{' '}
+                      <span className="text-gray-900">{previewData.to}</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-gray-600">Subject:</span>{' '}
+                      <span className="text-gray-900">{previewData.subject}</span>
+                    </div>
+                  </div>
+                  <iframe
+                    srcDoc={previewData.html}
+                    sandbox=""
+                    title="Parent Invitation Email Preview"
+                    className="w-full h-[420px] rounded-md border bg-white"
+                  />
+                  <p className="text-xs text-gray-500">
+                    Note: A unique 12-character temporary password is automatically generated when the invitation is sent.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex justify-end gap-3 border-t bg-gray-50 px-6 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  setPreviewData(null);
+                }}
+                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Close
+              </button>
+              {previewData && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const id = previewData.parentId;
+                    setPreviewOpen(false);
+                    setPreviewData(null);
+                    await handleReInvite(id);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700"
+                >
+                  <Send className="w-4 h-4" />
+                  Send Invite
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
       {/* Confirmation modal for removing parent */}
       {(() => {
@@ -329,6 +443,14 @@ export default function ParentList() {
                     <td className="flex px-4 py-4 gap-2">
                       {hasParent && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => handlePreviewInvite(student.parent!.id, student.parent!.name)}
+                            title="Preview Invitation Email"
+                            className="hover:opacity-80"
+                          >
+                            <Eye className="w-5 h-5 text-blue-600 hover:cursor-pointer" />
+                          </button>
                           <Edit
                             className="w-5 h-5 text-green-600 hover:cursor-pointer"
                             onClick={() => handleAddOrEdit(student)}
@@ -404,6 +526,13 @@ export default function ParentList() {
                     <div className="mb-3 flex items-center">
                       {hasParent && (
                         <div className="flex items-center gap-2">
+                          <button
+                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                            onClick={() => handlePreviewInvite(student.parent!.id, student.parent!.name)}
+                            title="Preview Invitation Email"
+                          >
+                            <Eye className="w-5 h-5 text-blue-600" />
+                          </button>
                           <button
                             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                             onClick={() => handleAddOrEdit(student)}

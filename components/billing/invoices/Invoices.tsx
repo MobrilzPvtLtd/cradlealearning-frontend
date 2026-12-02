@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Search, Plus, Edit, Trash2 } from "lucide-react";
+import { Search, Plus, Edit, Trash2, Eye, FileText, ExternalLink, X } from "lucide-react";
 import InvoiceModal from "./InvoiceModal"; // Adjust path as needed
 import ConfirmationModel from "@/components/ui/model/ConfirmationModel";
 import api from "@/utils/axiosApi";
@@ -37,6 +37,8 @@ interface Invoice {
   };
   category?: string;
   notes?: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
   amount: number;
   dueDate: string;
   startDate: string;
@@ -73,6 +75,8 @@ export default function Invoices() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
+  const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteInvoiceId, setDeleteInvoiceId] = useState<number | null>(null);
 
@@ -199,6 +203,19 @@ export default function Invoices() {
     setShowInvoiceModal(true);
   };
 
+  // Handle view click - fetch full invoice details & attachment
+  const handleViewClick = async (invoice: Invoice) => {
+    try {
+      const res = await api.get(`/invoices/${invoice.id}`);
+      const invoicePayload = res.data?.data ?? res.data;
+      setViewInvoice(invoicePayload);
+      setShowViewModal(true);
+    } catch (err) {
+      setError("Failed to load invoice details. Please try again.");
+      console.error(err);
+    }
+  };
+
   const getStatusLabel = (status: Invoice['status']) => {
     switch (status) {
       case 'PENDING': return 'Upcoming';
@@ -244,6 +261,119 @@ export default function Invoices() {
           confirmLabel="Delete"
           variant="danger"
         />
+      )}
+
+      {showViewModal && viewInvoice && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-center border-b pb-3 mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">
+                Invoice #{viewInvoice.id} Details
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowViewModal(false);
+                  setViewInvoice(null);
+                }}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-sm text-gray-700 mb-4">
+              <div>
+                <span className="font-medium text-gray-500 block">Student</span>
+                <span className="text-gray-900">{viewInvoice.student?.name ?? "N/A"}</span>
+              </div>
+              <div>
+                <span className="font-medium text-gray-500 block">Class</span>
+                <span className="text-gray-900">{viewInvoice.student?.class?.name ?? "N/A"}</span>
+              </div>
+              <div>
+                <span className="font-medium text-gray-500 block">Category</span>
+                <span className="text-gray-900">
+                  {viewInvoice.category || viewInvoice.feePlan?.category || "N/A"}
+                </span>
+              </div>
+              <div>
+                <span className="font-medium text-gray-500 block">Amount</span>
+                <span className="text-gray-900 font-semibold">
+                  ${viewInvoice.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div>
+                <span className="font-medium text-gray-500 block">Due Date</span>
+                <span className="text-gray-900">
+                  {new Date(viewInvoice.dueDate).toLocaleDateString()}
+                </span>
+              </div>
+              <div>
+                <span className="font-medium text-gray-500 block">Status</span>
+                <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-medium ${getStatusColor(viewInvoice.status)}`}>
+                  {getStatusLabel(viewInvoice.status)}
+                </span>
+              </div>
+              {viewInvoice.notes && (
+                <div className="col-span-2">
+                  <span className="font-medium text-gray-500 block">Notes</span>
+                  <span className="text-gray-900">{viewInvoice.notes}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-gray-700">
+                  Attached Receipt / Document
+                </span>
+                {viewInvoice.attachmentUrl && (
+                  <a
+                    href={viewInvoice.attachmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                  >
+                    Open in new tab <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+
+              {viewInvoice.attachmentUrl ? (
+                viewInvoice.attachmentType === "pdf" ||
+                viewInvoice.attachmentUrl.toLowerCase().endsWith(".pdf") ? (
+                  <div className="border rounded-md p-4 bg-gray-50 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-sm text-gray-700">
+                      <FileText className="w-6 h-6 text-red-500" />
+                      <span>PDF Receipt Attached</span>
+                    </div>
+                    <a
+                      href={viewInvoice.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
+                    >
+                      View PDF
+                    </a>
+                  </div>
+                ) : (
+                  <div className="border rounded-md p-2 bg-gray-50 flex justify-center">
+                    <img
+                      src={viewInvoice.attachmentUrl}
+                      alt="Invoice attachment"
+                      className="max-h-72 object-contain rounded"
+                    />
+                  </div>
+                )
+              ) : (
+                <p className="text-sm text-gray-500 italic">
+                  No receipt or attachment uploaded for this invoice.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="bg-white rounded-lg shadow-sm">
@@ -370,6 +500,10 @@ export default function Invoices() {
                         {invoice.paymentCount}
                       </td>
                       <td className="px-4 py-4 flex gap-2">
+                        <Eye
+                          className="w-5 h-5 text-blue-600 hover:cursor-pointer hover:text-blue-700"
+                          onClick={() => handleViewClick(invoice)}
+                        />
                         <Edit
                           className="w-5 h-5 text-green-600 hover:cursor-pointer hover:text-green-700"
                           onClick={() => handleEditClick(invoice)}
@@ -458,6 +592,12 @@ export default function Invoices() {
                       </div>
                     </div>
                     <div className="flex gap-2">
+                      <button
+                        className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+                        onClick={() => handleViewClick(invoice)}
+                      >
+                        View
+                      </button>
                       <button
                         className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
                         onClick={() => handleEditClick(invoice)}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Search, Trash2, Loader2 } from "lucide-react";
+import { Search, Trash2, Loader2, FileText, ExternalLink } from "lucide-react";
 import api from "@/utils/axiosApi";
 
 interface Payment {
@@ -66,6 +66,8 @@ interface InvoiceDetail {
   };
   category?: string;
   notes?: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
   amount?: number;
   dueDate?: string;
   startDate?: string;
@@ -569,6 +571,45 @@ export default function TransactionList() {
                       <div>
                         <span className="font-medium">Notes:</span>
                         <div className="mt-1 text-gray-600">{selectedInvoice.notes}</div>
+                      </div>
+                    )}
+
+                    {selectedInvoice?.attachmentUrl && (
+                      <div className="pt-2 border-t">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-medium">Invoice Receipt / Attachment:</span>
+                          <a
+                            href={selectedInvoice.attachmentUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                          >
+                            Open <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                        {selectedInvoice.attachmentType === 'pdf' ||
+                        selectedInvoice.attachmentUrl.toLowerCase().endsWith('.pdf') ? (
+                          <div className="border rounded p-2 bg-gray-50 flex items-center justify-between">
+                            <div className="flex items-center gap-2 text-xs text-gray-700">
+                              <FileText className="w-5 h-5 text-red-500" />
+                              <span>PDF Receipt Attached</span>
+                            </div>
+                            <a
+                              href={selectedInvoice.attachmentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
+                            >
+                              View PDF
+                            </a>
+                          </div>
+                        ) : (
+                          <img
+                            src={selectedInvoice.attachmentUrl}
+                            alt="Invoice attachment"
+                            className="max-w-full max-h-48 object-contain rounded border"
+                          />
+                        )}
                       </div>
                     )}
  

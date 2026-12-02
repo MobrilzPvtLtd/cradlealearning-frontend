@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Save, Calendar, DollarSign, FileText, Loader2 } from "lucide-react";
+import { X, Save, Calendar, DollarSign, FileText, Loader2, Paperclip, Upload, Trash2, ExternalLink } from "lucide-react";
 import api from "@/utils/axiosApi";
 
 interface Student {
@@ -27,6 +27,8 @@ interface InvoiceFormData {
   feePlanId?: number;
   category?: string;
   notes?: string;
+  attachmentUrl?: string | null;
+  attachmentType?: string | null;
   amount: number;
   dueDate?: string;
   startDate?: string;
@@ -64,12 +66,15 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
     feePlanId: undefined,
     category: "",
     notes: "",
+    attachmentUrl: null,
+    attachmentType: null,
   });
   const [students, setStudents] = useState<Student[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false);
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
   const [loading, setLoading] = useState(false);
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [studentLoading, setStudentLoading] = useState(true);
   const [feePlanLoading, setFeePlanLoading] = useState(true);
@@ -236,6 +241,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
         feePlanId: (getField(incoming, ["feePlanId"]) as number) ?? (getField(incoming, ["feePlan", "id"]) as number),
         category: (getField(incoming, ["category"]) as string) || "",
         notes: (getField(incoming, ["notes"]) as string) || "",
+        attachmentUrl: (getField(incoming, ["attachmentUrl"]) as string) || null,
+        attachmentType: (getField(incoming, ["attachmentType"]) as string) || null,
         amount: (getField(incoming, ["amount"]) as number) || 0,
         dueDate: (converted as string) || undefined,
         startDate: (incomingStart as string) || undefined,
@@ -254,6 +261,8 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
         feePlanId: undefined,
         category: "",
         notes: "",
+        attachmentUrl: null,
+        attachmentType: null,
       });
     }
   }, [isOpen, initialData]);
@@ -305,6 +314,56 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "application/pdf",
+    ];
+    if (!allowedTypes.includes(file.type)) {
+      setError("Only JPG, PNG, GIF, WEBP images or PDF files are allowed.");
+      return;
+    }
+
+    setUploadingAttachment(true);
+    setError(null);
+    try {
+      const uploadFormData = new FormData();
+      uploadFormData.append("file", file);
+      const res = await api.post<string[]>("/uploads/upload-files", uploadFormData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const uploadedUrl = Array.isArray(res.data) ? res.data[0] : null;
+      if (!uploadedUrl) {
+        throw new Error("No upload URL returned");
+      }
+      setFormData((prev) => ({
+        ...prev,
+        attachmentUrl: uploadedUrl,
+        attachmentType: file.type === "application/pdf" ? "pdf" : "image",
+      }));
+    } catch (err: unknown) {
+      console.error("Failed to upload attachment:", err);
+      setError("Failed to upload attachment/receipt. Please try again.");
+    } finally {
+      setUploadingAttachment(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveAttachment = () => {
+    setFormData((prev) => ({
+      ...prev,
+      attachmentUrl: null,
+      attachmentType: null,
+    }));
   };
 
   const handleChange = (
@@ -533,6 +592,75 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
             />
           </div>
 
+          {/* Attachment / Receipt */}
+          <div>
+            <label className="flex items-center text-sm font-medium text-gray-700 mb-1 gap-1">
+              <Paperclip className="w-4 h-4" />
+              Receipt / Attachment (Image or PDF)
+            </label>
+
+            {formData.attachmentUrl ? (
+              <div className="border border-gray-200 rounded-md p-3 bg-gray-50 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {formData.attachmentType === "pdf" ||
+                  formData.attachmentUrl.toLowerCase().endsWith(".pdf") ? (
+                    <FileText className="w-8 h-8 text-red-500 flex-shrink-0" />
+                  ) : (
+                    <img
+                      src={formData.attachmentUrl}
+                      alt="Invoice receipt preview"
+                      className="w-12 h-12 object-cover rounded border flex-shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-800 truncate">
+                      Receipt Attached
+                    </p>
+                    <a
+                      href={formData.attachmentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                    >
+                      Open attachment <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveAttachment}
+                  className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                  title="Remove attachment"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center gap-2 w-full p-3 border-2 border-dashed border-gray-300 rounded-md cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-colors">
+                {uploadingAttachment ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                    <span className="text-sm text-gray-600">Uploading receipt...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-4 h-4 text-gray-500" />
+                    <span className="text-sm text-gray-600">
+                      Click to upload receipt (JPG, PNG, WEBP, PDF)
+                    </span>
+                  </>
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={handleAttachmentUpload}
+                  disabled={uploadingAttachment || loading}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+
           {/* Buttons */}
           <div className="flex justify-end gap-3 pt-4">
             <button
@@ -544,7 +672,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploadingAttachment}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {loading ? (
