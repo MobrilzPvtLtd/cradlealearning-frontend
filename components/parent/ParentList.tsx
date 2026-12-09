@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Trash2, Edit, Send, Eye, Mail, X } from 'lucide-react';
 import AssignParentModal from "./AssignParentModal";
 import ConfirmationModel from '@/components/ui/model/ConfirmationModel';
@@ -86,9 +86,11 @@ export default function ParentList() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const latestRequest = useRef(0);
   const limit = 10;
 
   const fetchStudents = async (page: number, search: string = '') => {
+    const requestId = ++latestRequest.current;
     try {
       setLoading(true);
       let url = `/students?page=${page}&limit=${limit}`;
@@ -96,30 +98,28 @@ export default function ParentList() {
         url = `/students/search?query=${encodeURIComponent(search)}&page=${page}&limit=${limit}`;
       }
       const response = await api.get<ApiResponse>(url);
-      setLoader(false);
+      if (requestId !== latestRequest.current) return;
       setStudents(response.data.data);
+      setCurrentPage(response.data.meta.page);
       setTotalPages(response.data.meta.pages);
       setTotalItems(response.data.meta.total);
     } catch (error: unknown) {
+      if (requestId !== latestRequest.current) return;
       const errMsg = error && typeof error === 'object' && 'response' in error 
         ? (error as { response?: { data?: { error?: string } } }).response?.data?.error 
         : 'Failed to fetch students';
       toast.error(errMsg);
     } finally {
-      setLoading(false);
-      setLoader(false);
+      if (requestId === latestRequest.current) {
+        setLoading(false);
+        setLoader(false);
+      }
     }
   };
  
-  useEffect(() => {
-    // initial load
-    fetchStudents(1, '');
-  }, []);
-
   // Debounce search input and fetch page 1
   useEffect(() => {
     const id = setTimeout(() => {
-      setCurrentPage(1);
       fetchStudents(1, searchTerm);
     }, 350);
     return () => clearTimeout(id);
@@ -159,7 +159,6 @@ export default function ParentList() {
     try {
       await api.put(`/students/${selectedId}`, { parentId: null });
       toast.success("Parent removed successfully!");
-      setCurrentPage(1);
       fetchStudents(1, searchTerm);
     } catch (error: unknown) {
       toast.error("Failed to remove parent");
@@ -237,7 +236,6 @@ export default function ParentList() {
           onClose={handleCloseModal}
           onSuccess={() => {
           
-            setCurrentPage(1);
             fetchStudents(1, searchTerm);
           }}
         />
@@ -577,22 +575,10 @@ export default function ParentList() {
         {/* Pagination */}
         <div className="px-4 py-3 border-t border-gray-200 bg-white rounded-b-lg">
           <div className="flex items-center justify-between">
-            <div className="flex flex-1 md:hidden">
+            <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
               <span className="text-sm text-gray-700">
                 Showing{' '}
-                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
-                to{' '}
-                <span className="font-medium">{Math.min((currentPage - 1) * limit + students.length, totalItems)}</span>{' '}
-                of{' '}
-                <span className="font-medium">{totalItems}</span>{' '}
-                results
-              </span>
-            </div>
-
-            <div className="hidden md:flex flex-1 justify-between items-center">
-              <span className="text-sm text-gray-700">
-                Showing{' '}
-                <span className="font-medium">{((currentPage - 1) * limit) + 1}</span>{' '}
+                <span className="font-medium">{students.length ? (currentPage - 1) * limit + 1 : 0}</span>{' '}
                 to{' '}
                 <span className="font-medium">{Math.min((currentPage - 1) * limit + students.length, totalItems)}</span>{' '}
                 of{' '}
@@ -602,7 +588,7 @@ export default function ParentList() {
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => { if (currentPage > 1) fetchStudents(currentPage - 1, searchTerm); }}
-                  disabled={currentPage === 1}
+                  disabled={loading || currentPage <= 1}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Previous
@@ -624,6 +610,8 @@ export default function ParentList() {
                       <button
                         key={p}
                         onClick={() => { if (p !== currentPage) fetchStudents(p, searchTerm); }}
+                        disabled={loading}
+                        aria-current={p === currentPage ? 'page' : undefined}
                         className={`px-3 py-1 text-sm font-medium border rounded-md ${p === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300'} hover:bg-gray-50`}
                       >
                         {p}
@@ -634,7 +622,7 @@ export default function ParentList() {
 
                 <button
                   onClick={() => { if (currentPage < totalPages) fetchStudents(currentPage + 1, searchTerm); }}
-                  disabled={currentPage === totalPages}
+                  disabled={loading || currentPage >= totalPages}
                   className="px-3 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next
