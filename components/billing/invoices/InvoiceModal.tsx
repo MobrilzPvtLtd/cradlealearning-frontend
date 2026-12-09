@@ -48,6 +48,8 @@ interface InvoiceModalProps {
 }
 
 const categoryOptions = ["Tuition", "Activity", "Transport", "Other"] as const;
+const receiptMimeTypes = ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"];
+const maxReceiptSize = 10 * 1024 * 1024;
 
 const InvoiceModal: React.FC<InvoiceModalProps> = ({
   isOpen,
@@ -75,6 +77,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [studentLoading, setStudentLoading] = useState(true);
   const [feePlanLoading, setFeePlanLoading] = useState(true);
@@ -149,6 +152,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
     };
 
     if (isOpen) {
+      setAttachmentError(null);
       fetchData();
     }
   }, [isOpen]);
@@ -269,6 +273,7 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || uploadingAttachment) return;
     setLoading(true);
     setError(null);
 
@@ -318,22 +323,24 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/gif",
-      "image/webp",
-      "application/pdf",
-    ];
-    if (!allowedTypes.includes(file.type)) {
-      setError("Only JPG, PNG, GIF, WEBP images or PDF files are allowed.");
+    if (!receiptMimeTypes.includes(file.type)) {
+      setAttachmentError("Choose a JPG, PNG, GIF, WEBP, or PDF file.");
+      return;
+    }
+    if (file.size === 0) {
+      setAttachmentError("This file is empty. Choose a different file.");
+      return;
+    }
+    if (file.size > maxReceiptSize) {
+      setAttachmentError("The attachment must be 10 MB or smaller.");
       return;
     }
 
     setUploadingAttachment(true);
-    setError(null);
+    setAttachmentError(null);
     try {
       const uploadFormData = new FormData();
       uploadFormData.append("file", file);
@@ -351,14 +358,14 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
       }));
     } catch (err: unknown) {
       console.error("Failed to upload attachment:", err);
-      setError("Failed to upload attachment/receipt. Please try again.");
+      setAttachmentError("Could not upload the attachment. Please try again.");
     } finally {
       setUploadingAttachment(false);
-      e.target.value = "";
     }
   };
 
   const handleRemoveAttachment = () => {
+    setAttachmentError(null);
     setFormData((prev) => ({
       ...prev,
       attachmentUrl: null,
@@ -382,6 +389,10 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
   };
 
   if (!isOpen) return null;
+
+  const isPdfAttachment =
+    formData.attachmentType === "pdf" ||
+    /\.pdf(?:[?#]|$)/i.test(formData.attachmentUrl ?? "");
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -600,40 +611,45 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </label>
 
             {formData.attachmentUrl ? (
-              <div className="border border-gray-200 rounded-md p-3 bg-gray-50 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {formData.attachmentType === "pdf" ||
-                  formData.attachmentUrl.toLowerCase().endsWith(".pdf") ? (
-                    <FileText className="w-8 h-8 text-red-500 flex-shrink-0" />
-                  ) : (
-                    <img
-                      src={formData.attachmentUrl}
-                      alt="Invoice receipt preview"
-                      className="w-12 h-12 object-cover rounded border flex-shrink-0"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">
-                      Receipt Attached
-                    </p>
-                    <a
-                      href={formData.attachmentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
-                    >
-                      Open attachment <ExternalLink className="w-3 h-3" />
-                    </a>
+              <div className="rounded-md border border-gray-200 bg-gray-50 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {isPdfAttachment ? (
+                      <FileText className="w-8 h-8 text-red-500 flex-shrink-0" />
+                    ) : (
+                      <img
+                        src={formData.attachmentUrl}
+                        alt="Invoice receipt preview"
+                        className="w-12 h-12 object-cover rounded border flex-shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-800 truncate">
+                        Receipt Attached
+                      </p>
+                      <a
+                        href={
+                          isPdfAttachment
+                            ? `/receipt-preview?url=${encodeURIComponent(formData.attachmentUrl)}`
+                            : formData.attachmentUrl
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                      >
+                        Open attachment <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveAttachment}
+                    className="p-1.5 text-red-600 hover:bg-red-50 rounded"
+                    title="Remove attachment"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveAttachment}
-                  className="p-1.5 text-red-600 hover:bg-red-50 rounded"
-                  title="Remove attachment"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
             ) : (
               <label className="flex items-center justify-center gap-2 w-full p-3 border-2 border-dashed border-gray-300 rounded-md cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-colors">
@@ -646,18 +662,24 @@ const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   <>
                     <Upload className="w-4 h-4 text-gray-500" />
                     <span className="text-sm text-gray-600">
-                      Click to upload receipt (JPG, PNG, WEBP, PDF)
+                      Upload JPG, PNG, GIF, WEBP, or PDF (up to 10 MB)
                     </span>
                   </>
                 )}
                 <input
                   type="file"
-                  accept="image/*,application/pdf"
+                  accept={receiptMimeTypes.join(",")}
+                  aria-describedby={attachmentError ? "invoice-attachment-error" : undefined}
                   onChange={handleAttachmentUpload}
                   disabled={uploadingAttachment || loading}
                   className="hidden"
                 />
               </label>
+            )}
+            {attachmentError && (
+              <p id="invoice-attachment-error" role="alert" className="mt-1 text-sm text-red-600">
+                {attachmentError}
+              </p>
             )}
           </div>
 

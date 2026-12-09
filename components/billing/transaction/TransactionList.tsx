@@ -595,7 +595,7 @@ export default function TransactionList() {
                               <span>PDF Receipt Attached</span>
                             </div>
                             <a
-                              href={selectedInvoice.attachmentUrl}
+                              href={`/receipt-preview?url=${encodeURIComponent(selectedInvoice.attachmentUrl)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="px-2 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"

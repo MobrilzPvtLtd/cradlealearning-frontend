@@ -76,6 +76,9 @@ export default function Invoices() {
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [editInvoice, setEditInvoice] = useState<Invoice | null>(null);
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
+  const viewAttachmentIsPdf =
+    viewInvoice?.attachmentType === "pdf" ||
+    /\.pdf(?:[?#]|$)/i.test(viewInvoice?.attachmentUrl ?? "");
   const [showViewModal, setShowViewModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteInvoiceId, setDeleteInvoiceId] = useState<number | null>(null);
@@ -330,7 +333,11 @@ export default function Invoices() {
                 </span>
                 {viewInvoice.attachmentUrl && (
                   <a
-                    href={viewInvoice.attachmentUrl}
+                    href={
+                      viewAttachmentIsPdf
+                        ? `/receipt-preview?url=${encodeURIComponent(viewInvoice.attachmentUrl)}`
+                        : viewInvoice.attachmentUrl
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
@@ -341,15 +348,14 @@ export default function Invoices() {
               </div>
 
               {viewInvoice.attachmentUrl ? (
-                viewInvoice.attachmentType === "pdf" ||
-                viewInvoice.attachmentUrl.toLowerCase().endsWith(".pdf") ? (
+                viewAttachmentIsPdf ? (
                   <div className="border rounded-md p-4 bg-gray-50 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <FileText className="w-6 h-6 text-red-500" />
                       <span>PDF Receipt Attached</span>
                     </div>
                     <a
-                      href={viewInvoice.attachmentUrl}
+                      href={`/receipt-preview?url=${encodeURIComponent(viewInvoice.attachmentUrl)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
